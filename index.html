@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Ski trip">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -186,6 +187,19 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
 .sos{background:var(--red);color:#fff;border-radius:16px;padding:18px;margin-top:16px}.sos b{font:800 48px "Barlow Condensed",sans-serif}</style>
 <section id="slopes" class="band" hidden>
   <h2>On the mountain</h2>
+  <style>#pmap{height:min(62vh,520px);border-radius:14px;margin-top:12px;background:#dfeaf6;z-index:0}
+  .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:10px}.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+  #myMap img{width:100%;border-radius:12px;margin-top:12px;display:block}</style>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><button class="ghost" id="pmMe">Show where I am</button></div>
+    <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
+    <div id="pmap" hidden></div>
+    <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
+    <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
+  </div>
+  <div class="card"><h3>Your official piste map</h3>
+    <p class="mute" style="margin:6px 0 10px">Snap the paper map from the lift office, or screenshot the resort’s PDF, and save it here. It stays on this phone and works with no signal.</p>
+    <div class="row"><label class="btn" for="mapFile" style="display:inline-flex;align-items:center">Add photo of map</label><input type="file" id="mapFile" accept="image/*" hidden><a class="btn" id="mapSearch" style="text-decoration:none;background:transparent;color:var(--ink);border:1px solid var(--line)" target="_blank" rel="noopener" hidden>Find the official map</a></div>
+    <div id="myMap"></div></div>
   <div class="sos"><div class="row" style="justify-content:space-between"><div><b>112</b><div>Emergency number across Europe — works from any mobile.</div></div></div>
     <p style="margin:10px 0 0">Save the resort's piste rescue number (on the back of the lift pass or piste map) in everyone's phone on day one: <input id="rescue" placeholder="Piste rescue number" style="background:#fff;color:#111"></p></div>
   <div class="card"><h3>Piste grades</h3>
@@ -210,6 +224,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
   </div>
 </section>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="config.js"></script>
@@ -222,7 +237,7 @@ const save=(k,v)=>{try{localStorage.setItem('ski_'+k,JSON.stringify(v))}catch(e)
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* tabs */
-const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
+const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);if(t==='slopes'&&typeof pmResort==='function')setTimeout(pmResort,0);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{show(b.dataset.t);scrollTo(0,0)});
 show(load('tab','trip'));
 
@@ -247,7 +262,8 @@ const tick=()=>{const t=$('#title');t.textContent=res.value?'Christmas in '+res.
   const lbl=days>1?`days until we leave`:days===1?`day to go — pack!`:days===0?`Today's the day!`:`Days on holiday so far`;
   const n=days>=0?days:-days;$('#cd').textContent=days===0?'GO':n;$('#cdBig').textContent=days===0?'GO!':n;
   $('#cdl').innerHTML=esc(lbl)+'<br>'+esc(res.value||'the mountains');$('#cdTxt').textContent=lbl+'.'};
-dep.onchange=()=>{save('dep',dep.value);tick()};res.oninput=()=>{save('resort',res.value);tick()};tick();
+let tripT;const pushTrip=()=>{clearTimeout(tripT);tripT=setTimeout(()=>{if(typeof ref!=='undefined'&&ref)ref.child('challenge/trip').set({resort:res.value.slice(0,80),dep:dep.value})},900)};
+dep.onchange=()=>{save('dep',dep.value);tick();pushTrip()};res.oninput=()=>{save('resort',res.value);tick();pushTrip()};tick();
 
 /* packing */
 const PACK=['Passports','GHIC/EHIC + travel insurance (winter sports cover)','Lift pass confirmation','Helmets','Goggles + low-light lens','Sunglasses','Ski jackets & salopettes','Thermals / base layers','Ski socks (pair per day)','Gloves + liner gloves','Neck buff / balaclava','Sun cream SPF 50','Lip balm with SPF','Hand warmers','Phone chargers + power bank','Small backpack for the slopes','Euros / Swiss francs + cards','Swimwear (pool/spa)','Snow boots for the village','Plug adaptors','Playing cards for the chalet'];
@@ -348,7 +364,7 @@ const renderCh=()=>{if(!cur){$('#chTxt').textContent='Tap below for your first c
 const renderWho=()=>{if(!cur)return;$('#chWho').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
   $$('#chWho button').forEach(b=>b.onclick=()=>{award(+b.dataset.i,cur[1],cur[0]);b.textContent='+'+cur[1]+' ✓'})};
 $('#chNew').onclick=()=>{let n;do{n=CH[Math.floor(Math.random()*CH.length)]}while(cur&&n[0]===cur[0]);cur=n;save('cur',cur);renderCh();
-  if(ref)ref.child('challenge').set({c:n,t:Date.now()})};
+  if(ref)ref.child('challenge').update({c:n,t:Date.now()})};
 $('#undo').onclick=()=>{if(ref){const l=log[0];if(l&&l.id)ref.child('points/'+l.id).remove();return}
   const l=log.shift();if(!l)return;pts[l.i]-=l.p;save('pts',pts);save('log',log);renderBattle()};
 renderBattle();renderCh();
@@ -383,11 +399,49 @@ $('#names').addEventListener('input',pushNames);
   r.child('names').on('value',s=>{const n=s.val();if(!Array.isArray(n)||n.length!==4)return;
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
-  r.child('challenge').on('value',s=>{const c=s.val()&&s.val().c;if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
+  r.child('challenge').on('value',s=>{const tr=s.val()&&s.val().trip;if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}
+    const c=s.val()&&s.val().c;if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
 })();
 
 renderMe();if(me===null)askMe();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* piste map */
+let pm=null,pmFor=null,pmMeM=null;
+function pmResort(){const name=res.value.trim();const t=$('#slopes');
+  $('#pmTitle').textContent=name?name+' piste map':'Piste map';
+  const ms=$('#mapSearch');if(name){ms.hidden=false;ms.href='https://www.google.com/search?q='+encodeURIComponent(name+' official piste map')}else ms.hidden=true;
+  if(!name){$('#pmap').hidden=true;$('#pmKey').hidden=true;$('#pmMsg').textContent='Enter your resort on the Trip tab and its runs and lifts appear here.';return}
+  if(t.hidden||!window.L)return;
+  if(pmFor===name&&pm){pm.invalidateSize();return}
+  const cache=load('geo',{});
+  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent='Pinch to zoom. Tap a run for its name.';
+    if(!pm){pm=L.map('pmap',{zoomControl:true});
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
+      L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}
+    pm.setView([c[0],c[1]],13);setTimeout(()=>pm.invalidateSize(),50)};
+  if(cache[name.toLowerCase()])return go(cache[name.toLowerCase()]);
+  $('#pmMsg').textContent='Finding '+name+'…';
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(name)).then(r=>r.json()).then(a=>{
+    if(!a.length){$('#pmMsg').textContent='Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.';$('#pmap').hidden=true;return}
+    const c=[+a[0].lat,+a[0].lon];cache[name.toLowerCase()]=c;save('geo',cache);go(c)}).catch(()=>{$('#pmMsg').textContent='No signal — the live map needs a connection. Your saved photo below still works.'})}
+$('#pmMe').onclick=()=>{if(!navigator.geolocation||!pm){$('#pmMsg').textContent=pm?'Location isn’t available on this phone.':'Enter your resort first.';return}
+  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+    if(pmMeM)pmMeM.setLatLng(ll);else pmMeM=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(pm).bindPopup('You are here');
+    pm.setView(ll,15)},()=>{$('#pmMsg').textContent='Couldn’t get your location — check location is allowed for this app.'},{enableHighAccuracy:true,timeout:15000})};
+let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()=>{pmFor=null;pmResort()},1200)});
+/* saved photo of the official map (IndexedDB, this phone only) */
+const idb=(mode,fn)=>new Promise((ok,no)=>{try{const o=indexedDB.open('skimap',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');
+  o.onsuccess=()=>{const tx=o.result.transaction('m',mode);const q=fn(tx.objectStore('m'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)};o.onerror=()=>no(o.error)}catch(e){no(e)}});
+const showMy=b=>{const el=$('#myMap');if(!b){el.innerHTML='';return}const u=URL.createObjectURL(b);
+  el.innerHTML=`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Saved piste map"></a><div class="row" style="margin-top:8px"><span class="mute" style="font-size:14px">Tap the map to open it full size and zoom.</span><button class="ghost" id="mapDel">Remove</button></div>`;
+  $('#mapDel').onclick=()=>idb('readwrite',s=>s.delete('map')).then(()=>showMy(null))};
+idb('readonly',s=>s.get('map')).then(showMy).catch(()=>{});
+$('#mapFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,3000/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  c.toBlob(b=>{if(!b)return;idb('readwrite',s=>s.put(b,'map')).then(()=>showMy(b)).catch(()=>{$('#myMap').textContent='Couldn’t save the photo on this phone.'})},'image/jpeg',.85);URL.revokeObjectURL(img.src)};
+  img.src=URL.createObjectURL(f);e.target.value=''};
+if(!$('#slopes').hidden)setTimeout(pmResort,0);else pmResort();
 
 /* slopes */
 $('#rescue').value=load('rescue','');$('#rescue').oninput=e=>save('rescue',e.target.value);

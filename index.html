@@ -85,7 +85,10 @@ section[hidden]{display:none}
 .sheet{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet>div{background:var(--card);width:min(100%,460px);max-height:90%;overflow:auto;border-radius:20px;padding:22px 18px;box-shadow:0 10px 40px #0007}
 .sheet .who{margin-top:14px}.sheet .who button{flex:1 1 40%;font-size:18px}</style>
-<div class="sheet" id="meSheet" hidden><div><h3>Whose phone is this?</h3><p class="mute" style="margin:6px 0 0">So quiz points go to the right person. You can change it later on the Trip tab.</p><div class="who" id="meBtns"></div></div></div>
+<div class="sheet" id="meSheet" hidden><div><h3>Whose phone is this?</h3><p class="mute" style="margin:6px 0 0">So quiz points go to the right person. You can change it later on the Trip tab.</p><div class="who" id="meBtns"></div>
+<form id="pinBox" hidden style="margin-top:16px"><label for="pinIn" style="font-weight:600">Admin PIN for <span id="pinWho"></span></label>
+<div class="row" style="margin-top:8px"><input id="pinIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1"><button type="submit">Unlock</button></div>
+<p id="pinMsg" style="color:var(--red);margin:8px 0 0" aria-live="polite"></p><button type="button" class="ghost" id="pinBack" style="margin-top:8px">Back</button></form></div></div>
 <!-- TRIP -->
 <style>.big{font:800 clamp(44px,10vw,72px) "Barlow Condensed",sans-serif;line-height:1;color:var(--red)}
 .check{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -106,7 +109,7 @@ section[hidden]{display:none}
     <div class="card">
       <h3>The family</h3>
       <p id="meLine" style="font-weight:600;margin:6px 0 0"></p>
-      <p class="mute">Names used in games and the points battle.</p>
+      <p class="mute">Names used in games and the points battle. Only the admin can change them.</p>
       <div class="names" id="names"></div>
     </div>
   </div>
@@ -244,15 +247,24 @@ show(load('tab','trip'));
 
 /* family */
 let fam=load('fam',['Player 1','Player 2','Player 3','Player 4']);
-const renderNames=()=>{$('#names').innerHTML=fam.map((n,i)=>`<input data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}">`).join('');
+const renderNames=()=>{let ro=false;try{ro=!isAdmin()}catch(e){}$('#names').innerHTML=fam.map((n,i)=>`<input data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}"${ro?' disabled':''}>`).join('');
   $$('#names input').forEach(x=>x.oninput=()=>{fam[x.dataset.i]=x.value||('Player '+(+x.dataset.i+1));save('fam',fam);renderBattle();renderWho()})};
 renderNames();
 let me=load('me',null);
-const askMe=()=>{$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
-  $$('#meBtns button').forEach(b=>b.onclick=()=>{me=+b.dataset.i;save('me',me);$('#meSheet').hidden=true;renderMe()});$('#meSheet').hidden=false};
-const isAdmin=()=>me!==null&&String(fam[me]||'').trim().toLowerCase()==='ian';
+const PIN_HASH='c17d2ec8c2a1c9eadc979e91754059df46842116838439192be05ab5575ab64e';
+const sha=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+let adm=load('adm',false);
+const pickMe=(i,a)=>{me=i;save('me',me);adm=a;save('adm',a);$('#meSheet').hidden=true;renderMe();renderNames()};
+const askMe=()=>{$('#pinBox').hidden=true;$('#meBtns').hidden=false;$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}${i===0?' (admin)':''}</button>`).join('');
+  $$('#meBtns button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i!==0)return pickMe(i,false);
+    $('#meBtns').hidden=true;$('#pinBox').hidden=false;$('#pinWho').textContent=fam[0];$('#pinMsg').textContent='';$('#pinIn').value='';setTimeout(()=>$('#pinIn').focus(),50)});
+  $('#meSheet').hidden=false};
+$('#pinBox').onsubmit=async e=>{e.preventDefault();let h='';try{h=await sha('ski:'+(window.SKI_FAMILY_CODE||'')+':'+$('#pinIn').value)}catch(x){}
+  if(h===PIN_HASH)pickMe(0,true);else{$('#pinMsg').textContent='Wrong PIN.';$('#pinIn').value=''}};
+$('#pinBack').onclick=askMe;
+const isAdmin=()=>me===0&&adm===true;
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const adm=isAdmin();$('#reset').hidden=!adm;$('#dep').disabled=!adm;$('#resort').disabled=!adm;$('#adminNote').hidden=adm;$('#mapAdd').hidden=!adm;if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');

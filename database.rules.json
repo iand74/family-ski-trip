@@ -1,0 +1,24 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "trips": {
+      "QAxNtU0PHeqQ": {
+        ".read": true,
+        "points": {
+          "$id": {
+            ".write": true,
+            ".validate": "newData.hasChildren(['i','p','why','t']) || !newData.exists()",
+            "i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+            "p": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
+            "why": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "names": { ".write": true, ".validate": "newData.hasChildren(['0','1','2','3'])" },
+        "challenge": { ".write": true }
+      }
+    }
+  }
+}

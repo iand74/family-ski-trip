@@ -80,6 +80,10 @@ section[hidden]{display:none}
   <button role="tab" data-t="slopes"><i style="background:var(--ink);transform:rotate(45deg) scale(.85)"></i>Slopes</button>
 </nav>
 
+<style>.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--card);width:min(100%,520px);border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet .who{margin-top:14px}.sheet .who button{flex:1 1 40%;font-size:18px}</style>
+<div class="sheet" id="meSheet" hidden><div><h3>Whose phone is this?</h3><p class="mute" style="margin:6px 0 0">So quiz points go to the right person. You can change it later on the Trip tab.</p><div class="who" id="meBtns"></div></div></div>
 <!-- TRIP -->
 <style>.big{font:800 clamp(44px,10vw,72px) "Barlow Condensed",sans-serif;line-height:1;color:var(--red)}
 .check{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -98,6 +102,7 @@ section[hidden]{display:none}
     </div>
     <div class="card">
       <h3>The family</h3>
+      <p id="meLine" style="font-weight:600;margin:6px 0 0"></p>
       <p class="mute">Names used in games and the points battle.</p>
       <div class="names" id="names"></div>
     </div>
@@ -165,7 +170,7 @@ section[hidden]{display:none}
     <p class="mute" style="margin:12px 0 6px">Award these points to:</p><div class="who" id="chWho"></div>
   </div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3>Points log</h3><button class="ghost" id="undo">Undo last</button></div>
-    <ul class="log" id="log"></ul></div>
+    <ul class="log" id="log"></ul><p class="mute" style="font-size:14px;margin-bottom:0">Wrong person? Change the name next to the points and it moves on every phone.</p></div>
 </section>
 
 <!-- SLOPES -->
@@ -220,6 +225,11 @@ let fam=load('fam',['Player 1','Player 2','Player 3','Player 4']);
 const renderNames=()=>{$('#names').innerHTML=fam.map((n,i)=>`<input data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}">`).join('');
   $$('#names input').forEach(x=>x.oninput=()=>{fam[x.dataset.i]=x.value||('Player '+(+x.dataset.i+1));save('fam',fam);renderBattle();renderWho()})};
 renderNames();
+let me=load('me',null);
+const askMe=()=>{$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
+  $$('#meBtns button').forEach(b=>b.onclick=()=>{me=+b.dataset.i;save('me',me);$('#meSheet').hidden=true;renderMe()});$('#meSheet').hidden=false};
+const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
+  $('#meCh').onclick=askMe;if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -280,8 +290,8 @@ const QZ=[
 let qz=null;
 const newQuiz=()=>{qz={who:0,qs:shuffle(QZ).slice(0,8).map(q=>{const o=shuffle(q[1].map((t,i)=>({t,c:i===q[2]})));return{q:q[0],o}}),i:0,s:0,ans:false};renderQuiz()};
 const renderQuiz=()=>{const el=$('#g-quiz');
-  if(!qz){el.innerHTML=`<h3>Ski quiz</h3><p class="mute">8 random questions. Who's playing?</p><div class="row"><select id="qWho">${fam.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select><button id="qGo">Start</button></div>`;
-    $('#qGo').onclick=()=>{const w=+$('#qWho').value;newQuiz();qz.who=w;renderQuiz()};return}
+  if(!qz){el.innerHTML=`<h3>Ski quiz</h3><p class="mute">8 random questions. Tap who's playing to start — points go to them.</p><div class="who" id="qWho">${fam.map((n,i)=>`<button data-i="${i}" class="${i===me?'':'ghost'}">${esc(n)}${i===me?' (this phone)':''}</button>`).join('')}</div>`;
+    $$('#qWho button').forEach(b=>b.onclick=()=>{const w=+b.dataset.i;newQuiz();qz.who=w;renderQuiz()});return}
   if(qz.i>=qz.qs.length){el.innerHTML=`<h3>${esc(fam[qz.who])} scored ${qz.s} / ${qz.qs.length}</h3><p class="mute">${qz.s>=7?'Black-run legend.':qz.s>=5?'Solid red-run skier.':'Back to ski school… but nice try.'}</p><div class="row"><button id="qAdd">Add ${qz.s} points to battle</button><button class="ghost" id="qAgain">Next player</button></div>`;
     $('#qAdd').onclick=e=>{award(qz.who,qz.s,'Ski quiz');e.target.disabled=true;e.target.textContent='Added'};$('#qAgain').onclick=()=>{qz=null;renderQuiz()};return}
   const q=qz.qs[qz.i];
@@ -322,8 +332,11 @@ const award=(i,p,why)=>{const e={i,p,why,t:Date.now()};
   if(ref){ref.child('points').push(e);return}
   pts[i]+=p;log.unshift(e);save('pts',pts);save('log',log);renderBattle()};
 const renderBattle=()=>{const max=Math.max(1,...pts);const ord=fam.map((n,i)=>({n,i,p:pts[i]})).sort((a,b)=>b.p-a.p);
-  $('#lb').innerHTML=ord.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span><div><div>${esc(r.n)}</div><div class="bar"><i style="width:${r.p/max*100}%;background:${['var(--gold)','var(--blue)','var(--green)','var(--mute)'][k]}"></i></div></div><b>${r.p}</b></div>`).join('');
-  $('#log').innerHTML=log.length?log.slice(0,40).map(l=>`<li><b>+${l.p}</b> ${esc(fam[l.i])} — ${esc(l.why)} <span class="mute" style="font-size:13px">${new Date(l.t).toLocaleDateString([], {weekday:'short'})} ${new Date(l.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></li>`).join(''):'<li class="mute">No points yet — draw a challenge.</li>'};
+  $('#lb').innerHTML=ord.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span><div><div>${esc(r.n)}${r.i===me?' <span class="mute">(you)</span>':''}</div><div class="bar"><i style="width:${r.p/max*100}%;background:${['var(--gold)','var(--blue)','var(--green)','var(--mute)'][k]}"></i></div></div><b>${r.p}</b></div>`).join('');
+  $('#log').innerHTML=log.length?log.slice(0,40).map(l=>`<li><b>+${l.p}</b> <select class="mv" data-k="${esc(l.id||l.t)}" aria-label="Who got these points" style="min-height:36px;padding:2px 8px">${fam.map((n,j)=>`<option value="${j}"${j===l.i?' selected':''}>${esc(n)}</option>`).join('')}</select> — ${esc(l.why)} <span class="mute" style="font-size:13px">${new Date(l.t).toLocaleDateString([], {weekday:'short'})} ${new Date(l.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></li>`).join(''):'<li class="mute">No points yet — draw a challenge.</li>';
+  $$('#log .mv').forEach(x=>x.onchange=()=>{const l=log.find(e=>String(e.id||e.t)===x.dataset.k);if(!l)return;const n=+x.value;
+    if(ref&&l.id){ref.child('points/'+l.id+'/i').set(n);return}
+    pts[l.i]-=l.p;l.i=n;pts[n]+=l.p;save('pts',pts);save('log',log);renderBattle()})};
 const renderCh=()=>{if(!cur){$('#chTxt').textContent='Tap below for your first challenge.';$('#chPts').textContent='';$('#chWho').innerHTML='';return}
   $('#chTxt').textContent=cur[0];$('#chPts').textContent=cur[1]+(cur[1]===1?' point':' points');renderWho()};
 const renderWho=()=>{if(!cur)return;$('#chWho').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
@@ -357,10 +370,11 @@ $('#names').addEventListener('input',pushNames);
     ()=>setSync(false,'Couldn’t reach the shared scoreboard — check the Firebase rules.'));
   r.child('names').on('value',s=>{const n=s.val();if(!Array.isArray(n)||n.length!==4)return;
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
-    $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho()});
+    $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge').on('value',s=>{const c=s.val()&&s.val().c;if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
 })();
 
+renderMe();if(me===null)askMe();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* slopes */

@@ -80,7 +80,8 @@ section[hidden]{display:none}
   <button role="tab" data-t="slopes"><i style="background:var(--ink);transform:rotate(45deg) scale(.85)"></i>Slopes</button>
 </nav>
 
-<style>.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+<style>.sheet[hidden]{display:none!important}
+.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:var(--card);width:min(100%,520px);border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
 .sheet .who{margin-top:14px}.sheet .who button{flex:1 1 40%;font-size:18px}</style>
 <div class="sheet" id="meSheet" hidden><div><h3>Whose phone is this?</h3><p class="mute" style="margin:6px 0 0">So quiz points go to the right person. You can change it later on the Trip tab.</p><div class="who" id="meBtns"></div></div></div>

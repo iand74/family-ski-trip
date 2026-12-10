@@ -81,8 +81,8 @@ section[hidden]{display:none}
 </nav>
 
 <style>.sheet[hidden]{display:none!important}
-.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:flex;align-items:flex-end;justify-content:center}
-.sheet>div{background:var(--card);width:min(100%,520px);border-radius:20px 20px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom))}
+.sheet{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet>div{background:var(--card);width:min(100%,460px);max-height:90%;overflow:auto;border-radius:20px;padding:22px 18px;box-shadow:0 10px 40px #0007}
 .sheet .who{margin-top:14px}.sheet .who button{flex:1 1 40%;font-size:18px}</style>
 <div class="sheet" id="meSheet" hidden><div><h3>Whose phone is this?</h3><p class="mute" style="margin:6px 0 0">So quiz points go to the right person. You can change it later on the Trip tab.</p><div class="who" id="meBtns"></div></div></div>
 <!-- TRIP -->

@@ -415,7 +415,7 @@ function pmResort(){const name=res.value.trim();const t=$('#slopes');
   if(t.hidden||!window.L)return;
   if(pmFor===name&&pm){pm.invalidateSize();return}
   const cache=load('geo',{});
-  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent='Pinch to zoom. Tap a run for its name.';
+  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent='Pinch to zoom and drag to explore the runs and lifts.';
     if(!pm){pm=L.map('pmap',{zoomControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
       L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}

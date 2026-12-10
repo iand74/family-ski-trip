@@ -101,6 +101,7 @@ section[hidden]{display:none}
       <p class="mute" id="cdTxt">Pick your departure date.</p>
       <div class="row"><label>Leaving <input type="date" id="dep"></label></div>
       <div class="row" style="margin-top:10px"><label>Resort <input id="resort" placeholder="e.g. Val Thorens"></label></div>
+      <p class="mute" id="adminNote" style="font-size:14px;margin:8px 0 0" hidden>Ian sets the date and resort for everyone.</p>
     </div>
     <div class="card">
       <h3>The family</h3>
@@ -196,9 +197,9 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
     <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
   </div>
-  <div class="card"><h3>Your official piste map</h3>
-    <p class="mute" style="margin:6px 0 10px">Snap the paper map from the lift office, or screenshot the resort’s PDF, and save it here. It stays on this phone and works with no signal.</p>
-    <div class="row"><label class="btn" for="mapFile" style="display:inline-flex;align-items:center">Add photo of map</label><input type="file" id="mapFile" accept="image/*" hidden><a class="btn" id="mapSearch" style="text-decoration:none;background:transparent;color:var(--ink);border:1px solid var(--line)" target="_blank" rel="noopener" hidden>Find the official map</a></div>
+  <div class="card"><h3>Official piste map</h3>
+    <p class="mute" id="mapNoteP" style="margin:6px 0 10px"></p>
+    <div class="row"><label class="btn" id="mapAdd" for="mapFile" style="display:inline-flex;align-items:center" hidden>Add photo of map</label><input type="file" id="mapFile" accept="image/*" hidden><a class="btn" id="mapSearch" style="text-decoration:none;background:transparent;color:var(--ink);border:1px solid var(--line)" target="_blank" rel="noopener" hidden>Find the official map</a></div>
     <div id="myMap"></div></div>
   <div class="sos"><div class="row" style="justify-content:space-between"><div><b>112</b><div>Emergency number across Europe — works from any mobile.</div></div></div>
     <p style="margin:10px 0 0">Save the resort's piste rescue number (on the back of the lift pass or piste map) in everyone's phone on day one: <input id="rescue" placeholder="Piste rescue number" style="background:#fff;color:#111"></p></div>
@@ -249,8 +250,9 @@ renderNames();
 let me=load('me',null);
 const askMe=()=>{$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
   $$('#meBtns button').forEach(b=>b.onclick=()=>{me=+b.dataset.i;save('me',me);$('#meSheet').hidden=true;renderMe()});$('#meSheet').hidden=false};
+const isAdmin=()=>me!==null&&String(fam[me]||'').trim().toLowerCase()==='ian';
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;$('#reset').hidden=!(me!==null&&String(fam[me]||'').trim().toLowerCase()==='ian');if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const adm=isAdmin();$('#reset').hidden=!adm;$('#dep').disabled=!adm;$('#resort').disabled=!adm;$('#adminNote').hidden=adm;$('#mapAdd').hidden=!adm;if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -399,8 +401,9 @@ $('#names').addEventListener('input',pushNames);
   r.child('names').on('value',s=>{const n=s.val();if(!Array.isArray(n)||n.length!==4)return;
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
-  r.child('challenge').on('value',s=>{const tr=s.val()&&s.val().trip;if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}
-    const c=s.val()&&s.val().c;if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
+  r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/c').on('value',s=>{const c=s.val();if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
+  r.child('challenge/mapT').on('value',s=>{const t=+s.val()||0;if(!t||t===load('mapT',0))return;r.child('challenge/map').get().then(m=>gotMap(t,m.val())).catch(()=>{})});
 })();
 
 renderMe();if(me===null)askMe();
@@ -434,12 +437,19 @@ let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()
 const idb=(mode,fn)=>new Promise((ok,no)=>{try{const o=indexedDB.open('skimap',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');
   o.onsuccess=()=>{const tx=o.result.transaction('m',mode);const q=fn(tx.objectStore('m'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)};o.onerror=()=>no(o.error)}catch(e){no(e)}});
 const showMy=b=>{const el=$('#myMap');if(!b){el.innerHTML='';return}const u=URL.createObjectURL(b);
-  el.innerHTML=`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Saved piste map"></a><div class="row" style="margin-top:8px"><span class="mute" style="font-size:14px">Tap the map to open it full size and zoom.</span><button class="ghost" id="mapDel">Remove</button></div>`;
-  $('#mapDel').onclick=()=>idb('readwrite',s=>s.delete('map')).then(()=>showMy(null))};
+  el.innerHTML=`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Saved piste map"></a><div class="row" style="margin-top:8px"><span class="mute" style="font-size:14px">Tap the map to open it full size and zoom. Saved on this phone for no-signal use.</span>${isAdmin()?'<button class="ghost" id="mapDel">Remove for everyone</button>':''}</div>`;
+  const d=$('#mapDel');if(d)d.onclick=()=>{if(typeof ref!=='undefined'&&ref){ref.child('challenge/mapT').set(0);ref.child('challenge/map').remove()}idb('readwrite',s=>s.delete('map')).then(()=>{save('mapT',0);showMy(null)})}};
+function mapNote(){$('#mapNoteP').textContent=isAdmin()?'Snap the paper map from the lift office, or screenshot the resort’s PDF. It goes to everyone’s phone and is saved there, so it works with no signal.':'Ian adds the resort’s official map here. It downloads to this phone so it works with no signal.'}
+mapNote();
 idb('readonly',s=>s.get('map')).then(showMy).catch(()=>{});
-$('#mapFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,3000/Math.max(img.width,img.height));
+const dataToBlob=d=>{const [h,b]=d.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[,'image/jpeg'])[1]})};
+const gotMap=(t,d)=>{if(!d||!/^data:image\/(jpeg|png|webp);base64,/.test(d))return;const b=dataToBlob(d);idb('readwrite',s=>s.put(b,'map')).then(()=>{save('mapT',t);showMy(b)}).catch(()=>showMy(b))};
+$('#mapFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,2200/Math.max(img.width,img.height));
   const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  c.toBlob(b=>{if(!b)return;idb('readwrite',s=>s.put(b,'map')).then(()=>showMy(b)).catch(()=>{$('#myMap').textContent='Couldn’t save the photo on this phone.'})},'image/jpeg',.85);URL.revokeObjectURL(img.src)};
+  let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>1500000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}
+  const t=Date.now();URL.revokeObjectURL(img.src);gotMap(t,d);
+  if(typeof ref!=='undefined'&&ref){$('#myMap').insertAdjacentHTML('afterbegin','<p class="mute" id="upMsg">Sending to the family…</p>');
+    ref.child('challenge/map').set(d).then(()=>ref.child('challenge/mapT').set(t)).then(()=>{const m=$('#upMsg');if(m)m.textContent='Sent to everyone ✓'}).catch(()=>{const m=$('#upMsg');if(m)m.textContent='Couldn’t send — check signal and try again.'})}};
   img.src=URL.createObjectURL(f);e.target.value=''};
 if(!$('#slopes').hidden)setTimeout(pmResort,0);else pmResort();
 

@@ -170,7 +170,12 @@ section[hidden]{display:none}
     <p class="mute" style="margin:12px 0 6px">Award these points to:</p><div class="who" id="chWho"></div>
   </div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3>Points log</h3><button class="ghost" id="undo">Undo last</button></div>
-    <ul class="log" id="log"></ul><p class="mute" style="font-size:14px;margin-bottom:0">Wrong person? Change the name next to the points and it moves on every phone.</p></div>
+    <ul class="log" id="log"></ul><p class="mute" style="font-size:14px;margin-bottom:0">Wrong person? Change the name next to the points and it moves on every phone.</p>
+    <div id="reset" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <button class="ghost" id="rsBtn" style="color:var(--red);border-color:var(--red)">Clear leaderboard and start afresh</button>
+      <div id="rsAsk" hidden><p style="font-weight:600;margin:0 0 10px">Delete every point for everyone, on all phones? This can’t be undone.</p>
+        <div class="row"><button id="rsYes" style="background:var(--red)">Yes, clear it</button><button class="ghost" id="rsNo">Cancel</button></div></div>
+      <p class="mute" id="rsMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></div></div>
 </section>
 
 <!-- SLOPES -->
@@ -229,7 +234,7 @@ let me=load('me',null);
 const askMe=()=>{$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join('');
   $$('#meBtns button').forEach(b=>b.onclick=()=>{me=+b.dataset.i;save('me',me);$('#meSheet').hidden=true;renderMe()});$('#meSheet').hidden=false};
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;$('#reset').hidden=!(me!==null&&String(fam[me]||'').trim().toLowerCase()==='ian');if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -351,6 +356,12 @@ $('#copyLb').onclick=async()=>{const medal=['🥇','🥈','🥉','🧊'];
   const today=log.filter(l=>new Date(l.t).toDateString()===new Date().toDateString()).slice(0,6).map(l=>`+${l.p} ${fam[l.i]}: ${l.why}`);
   const txt=`⛷️ Family ski battle — ${new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'short'})}\n`+ord.map((r,k)=>`${medal[k]} ${r.n} — ${r.p} pts`).join('\n')+(today.length?`\n\nToday:\n`+today.join('\n'):'')+(cur?`\n\nNext challenge: ${cur[0]} (${cur[1]} pts)`:'');
   try{await navigator.clipboard.writeText(txt);$('#copyMsg').textContent='Copied — paste it into WhatsApp.'}catch(e){$('#copyMsg').textContent='Couldn’t copy on this phone.'}};
+
+$('#rsBtn').onclick=()=>{$('#rsAsk').hidden=false;$('#rsBtn').hidden=true;$('#rsMsg').textContent=''};
+$('#rsNo').onclick=()=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false};
+$('#rsYes').onclick=()=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false;
+  if(ref){const u={};log.forEach(l=>{if(l.id)u[l.id]=null});ref.child('points').update(u).then(()=>{$('#rsMsg').textContent='Leaderboard cleared on every phone.'}).catch(()=>{$('#rsMsg').textContent='Couldn’t clear it — check signal and try again.'});return}
+  pts=[0,0,0,0];log=[];save('pts',pts);save('log',log);renderBattle();$('#rsMsg').textContent='Leaderboard cleared.'};
 
 /* shared family sync (Firebase Realtime Database, set up in config.js) */
 let nameT,ref=null;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Family ski trip</title>
 <meta name="description" content="A family ski holiday companion app with a trip countdown, ski trivia quiz, would-you-rather cards, word scrambles and chairlift bingo for passing time while travelling. In resort it keeps a live shared family points battle with daily challenges, plus a slope-safety rules guide, piste grades and a packing checklist. Styled like alpine piste signage on a deep mountain-blue ground.">
 <meta name="theme-color" content="#0d2a4d">
@@ -22,6 +22,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0a1626);--card:light-dark(#fff,#13233a);--ink:light-dark(#0c1b2e,#eaf1f8);--mute:light-dark(#536479,#9fb1c6);--line:light-dark(#d6e0ea,#22354f);--deep:#0d2a4d;--blue:#1f6fd1;--red:#d7263d;--green:#1d9a5b;--black:#111;--gold:#f2b632}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
 h2{font-size:clamp(28px,5vw,40px);font-weight:800}h3{font-size:22px;font-weight:700}
@@ -126,7 +127,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 32</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 33</p>
 </section>
 
 <!-- GAMES -->
@@ -168,14 +169,14 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
-  <style>#slc{width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
+  <style>#slc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
   .kb button:disabled{opacity:.35}.kb button.hit:disabled{opacity:1}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
   .word{font:800 clamp(30px,8vw,44px) "Barlow Condensed",sans-serif;letter-spacing:.18em;text-align:center;margin-top:8px;overflow-wrap:anywhere}
   .bigcard{background:var(--deep);color:#fff;border-radius:16px;padding:28px 18px;text-align:center;font:800 clamp(28px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;margin-top:12px;min-height:140px;display:flex;align-items:center;justify-content:center}
   .timer{font:800 44px "Barlow Condensed",sans-serif;color:var(--red);text-align:center}
-  #avaPad{margin-top:12px;border-radius:16px;min-height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 clamp(26px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:16px}</style>
+  #avaPad{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;margin-top:12px;border-radius:16px;min-height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 clamp(26px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:16px}</style>
   <div class="card" id="g-slalom" hidden>
     <div class="row" style="justify-content:space-between"><h3>Slalom dash</h3><span class="mute" id="slMe"></span></div>
     <p class="mute" style="margin:4px 0 0">Hold the left or right side of the slope to steer (or use the arrow keys). Ski between the gate poles, dodge the trees. Miss 3 gates or hit anything and it’s over.</p>
@@ -490,8 +491,10 @@ renderHs();
     else{if(Math.abs(o.y-sy)<8&&(Math.abs(x-(o.x-o.g/2))<6||Math.abs(x-(o.x+o.g/2))<6))return end('Hit a pole');
       if(!o.done&&o.y<sy){o.done=true;if(Math.abs(x-o.x)<o.g/2)score++;else if(++miss>=3)return end('Missed 3 gates')}}}
   objs=objs.filter(o=>o.y>-40);draw();requestAnimationFrame(loop)}
+ document.addEventListener('gesturestart',e=>{if(st==='run')e.preventDefault()},{passive:false});
  const start=()=>{st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
  const steerAt=e=>{const r=cv.getBoundingClientRect();steer=(e.clientX-r.left)<r.width/2?-1:1};
+ ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  cv.addEventListener('pointerdown',e=>{e.preventDefault();if(st!=='run'){start();return}cv.setPointerCapture(e.pointerId);steerAt(e)});
  cv.addEventListener('pointermove',e=>{if(st==='run'&&e.buttons)steerAt(e)});
  ['pointerup','pointercancel','pointerleave'].forEach(n=>cv.addEventListener(n,()=>steer=0));
@@ -534,6 +537,7 @@ renderHs();
 
 /* avalanche reflex */
 {const pad=$('#avaPad');let st='idle',to=null,t0=0;
+ ['touchstart','touchend','gesturestart','dblclick'].forEach(n=>pad.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  const set=(bg,txt)=>{pad.style.background=bg;pad.innerHTML=txt};
  pad.addEventListener('pointerdown',e=>{e.preventDefault();
    if(st==='idle'||st==='done'){st='wait';set('#1b4f8a','Wait for it…');to=setTimeout(()=>{st='go';t0=performance.now();set('#d7263d','AVALANCHE!<br>TAP NOW')},1500+Math.random()*3500);return}

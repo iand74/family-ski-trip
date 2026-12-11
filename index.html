@@ -480,8 +480,8 @@ const renderSt=()=>{if(!SW)return;$('#stCard').hidden=false;
       if(stBase&&stBase.at){if(d<stBase.at)return;if(d===stBase.at){const b=(stBase.d||{})[i]||{};km=Math.max(0,km-(+b.km||0));vert=Math.max(0,vert-(+b.vert||0));runs=Math.max(0,runs-(+b.runs||0));if(top<=(+b.top||0))top=0}}
       r.km+=km;r.vert+=vert;r.runs+=runs;r.top=Math.max(r.top,top)});return r});
   const best=k=>Math.max(0,...rows.map(r=>r[k]));const B={km:best('km'),top:best('top'),vert:best('vert'),runs:best('runs')};
-  const cell=(r,k,u)=>{const v=k==='km'?r.km.toFixed(1):k==='top'?Math.round(r.top/1.609344).toLocaleString():Math.round(r[k]).toLocaleString();return r[k]>0&&r[k]===B[k]?`<b>${v}${u}</b>`:v+u};
-  $('#stBody').innerHTML=rows.sort((a,b)=>b.km-a.km).map(r=>r.con?`<tr><td>${esc(r.n)}</td><td>${cell(r,'km',' km')}</td><td>${cell(r,'top',' mph')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`
+  const cell=(r,k,u)=>{const v=k==='km'?(r.km/1.609344).toFixed(1):k==='top'?Math.round(r.top/1.609344).toLocaleString():Math.round(r[k]).toLocaleString();return r[k]>0&&r[k]===B[k]?`<b>${v}${u}</b>`:v+u};
+  $('#stBody').innerHTML=rows.sort((a,b)=>b.km-a.km).map(r=>r.con?`<tr><td>${esc(r.n)}</td><td>${cell(r,'km',' mi')}</td><td>${cell(r,'top',' mph')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`
     :`<tr><td>${esc(r.n)}</td><td colspan="4" class="mute" style="text-align:left">${r.exp?'Strava sign-in expired — reconnect':'Not connected to Strava yet'}</td></tr>`).join('');
   $('#stReset').hidden=!isAdmin();
   $('#stDay').textContent=stView==='today'?new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):(dep?'Since '+new Date(dep+'T12:00').toLocaleDateString([], {day:'numeric',month:'long'}):'Last 45 days')};

@@ -126,13 +126,14 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 31</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 32</p>
 </section>
 
 <!-- GAMES -->
 <style>.seg{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.seg button{flex:none}
 .gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,150px),1fr));gap:8px;margin-top:12px}
 .gpick button{min-height:52px;padding:8px 6px;line-height:1.15;font-size:15px}
+.gback{display:flex;align-items:center;gap:6px;margin:0 0 10px;background:transparent;color:var(--blue);border:1px solid var(--line);font-size:15px;min-height:40px;padding:6px 12px}
 .gpick button[aria-pressed=false]{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .seg button[aria-pressed=false]{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .q{font:700 clamp(22px,4vw,28px) "Barlow Condensed",sans-serif;margin:8px 0 14px}
@@ -152,7 +153,7 @@ section[hidden]{display:none}
   <div class="gpick" role="group" id="gseg">
     <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
   </div>
-  <div class="card" id="g-quiz"></div>
+  <div class="card" id="g-quiz"><div id="qzBody"></div></div>
   <div class="card" id="g-wyr" hidden>
     <div class="wyr"><div id="wa"></div><div class="or cond">or</div><div id="wb"></div></div>
     <div class="row" style="margin-top:14px"><button id="wyrN">Next one</button><span class="mute">Everyone points on three. Explain yourself.</span></div>
@@ -167,7 +168,7 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
-  <style>#slc{width:100%;height:min(62vh,520px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
+  <style>#slc{width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
   .kb button:disabled{opacity:.35}.kb button.hit:disabled{opacity:1}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
@@ -179,6 +180,7 @@ section[hidden]{display:none}
     <div class="row" style="justify-content:space-between"><h3>Slalom dash</h3><span class="mute" id="slMe"></span></div>
     <p class="mute" style="margin:4px 0 0">Hold the left or right side of the slope to steer (or use the arrow keys). Ski between the gate poles, dodge the trees. Miss 3 gates or hit anything and it’s over.</p>
     <canvas id="slc" aria-label="Slalom dash game"></canvas>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="slStop">End game</button></div>
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
   <div class="card" id="g-snow" hidden>
     <div class="row" style="justify-content:space-between"><h3>Melting snowman</h3><button class="ghost" id="snNew">New word</button></div>
@@ -385,6 +387,8 @@ renderPack();
 const G=['quiz','wyr','scr','bingo','slalom','snow','char','cat','ava'];
 const showG=(g,scroll)=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));if(scroll)setTimeout(()=>$('#g-'+g).scrollIntoView({behavior:'smooth',block:'start'}),40)};
 $$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g,true));showG('quiz');
+G.forEach(g=>{const c=$('#g-'+g);c.insertAdjacentHTML('afterbegin','<button class="gback" type="button">‹ All games</button>');
+  c.querySelector('.gback').onclick=()=>{document.dispatchEvent(new Event('gameleave'));$('#gseg').scrollIntoView({behavior:'smooth',block:'center'})}});
 
 /* quiz */
 const QZ=[
@@ -418,7 +422,7 @@ const QZ=[
 ["What's the emergency number that works across Europe?",["999","911","112","118"],2]];
 let qz=null;
 const newQuiz=()=>{qz={who:0,qs:shuffle(QZ).slice(0,8).map(q=>{const o=shuffle(q[1].map((t,i)=>({t,c:i===q[2]})));return{q:q[0],o}}),i:0,s:0,ans:false};renderQuiz()};
-const renderQuiz=()=>{const el=$('#g-quiz');
+const renderQuiz=()=>{const el=$('#qzBody');
   if(!qz){el.innerHTML=`<h3>Ski quiz</h3><p class="mute">8 random questions. Tap who's playing to start — points go to them.</p><div class="who" id="qWho">${fam.map((n,i)=>`<button data-i="${i}" class="${i===me?'':'ghost'}">${esc(n)}${i===me?' (this phone)':''}</button>`).join('')}</div>`;
     $$('#qWho button').forEach(b=>b.onclick=()=>{const w=+b.dataset.i;newQuiz();qz.who=w;renderQuiz()});return}
   if(qz.i>=qz.qs.length){el.innerHTML=`<h3>${esc(fam[qz.who])} scored ${qz.s} / ${qz.qs.length}</h3><p class="mute">${qz.s>=7?'Black-run legend.':qz.s>=5?'Solid red-run skier.':'Back to ski school… but nice try.'}</p><div class="row"><button id="qAdd">Add ${qz.s} points to battle</button><button class="ghost" id="qAgain">Next player</button></div>`;
@@ -494,7 +498,10 @@ renderHs();
  document.addEventListener('keydown',e=>{if($('#g-slalom').hidden||$('#games').hidden)return;if(e.key==='ArrowLeft'){steer=-1;e.preventDefault()}else if(e.key==='ArrowRight'){steer=1;e.preventDefault()}else if(e.key===' '&&st!=='run'){start();e.preventDefault()}});
  document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')steer=0});
  new ResizeObserver(()=>{if(!$('#g-slalom').hidden)size()}).observe(cv);
- $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else if(st==='run'){st='over';msg='Paused';}}));}
+ const halt=()=>{if(st==='run'){st='over';msg='Game ended\n'+score+' gate'+(score===1?'':'s');saveHs('slalom',score,(a,b)=>a>b);draw()}};
+ $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else halt()}));
+ $('#slStop').onclick=halt;document.addEventListener('gameleave',halt);
+ $$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
 
 /* melting snowman */
 {const WORDS=[['GONDOLA','Enclosed cable car'],['SALOPETTES','Ski trousers'],['MOGULS','Bumps on a steep run'],['SLALOM','Racing through gates'],['POWDER','Fresh, light snow'],['CHAIRLIFT','Seats with a safety bar'],['AVALANCHE','Dangerous snow slide'],['RACLETTE','Melted cheese dish'],['TARTIFLETTE','Potato, bacon and Reblochon'],['GOGGLES','Eye protection'],['CHALET','Wooden mountain house'],['TOBOGGAN','Evening sledge'],['BLIZZARD','Heavy snowstorm'],['SNOWBOARD','One plank, sideways'],['FONDUE','Dip bread in melted cheese'],['PISTE','Marked ski run'],['APRES','After skiing'],['ICICLE','Frozen drip'],['CRAMPONS','Spikes for ice'],['SNOWFLAKE','Six-sided crystal'],['HELMET','Head protection'],['LIFTPASS','Beep beep at the barrier'],['TELEMARK','Free-heel skiing'],['OFFPISTE','Skiing away from marked runs'],['HOTCHOCOLATE','Warm mountain drink'],['BINDINGS','Hold your boots to the skis'],['SNOWPLOUGH','Pizza-shaped skiing'],['MOUNTAIN','Big pointy thing'],['SKIBOOTS','Clumpy footwear'],['MARMOT','Furry mountain whistler']];

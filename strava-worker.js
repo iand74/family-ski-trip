@@ -24,6 +24,7 @@ export default {
     try {
       if (url.pathname === '/connect') return connect(url, env);
       if (url.pathname === '/callback') return await callback(url, env);
+      if (url.pathname === '/food') return await food(url, cors);
       if (url.pathname === '/streams') return await streams(url, env, cors);
       if (url.pathname === '/save' && req.method === 'POST') return json(await saveAct(await req.json(), env), cors);
       if (url.pathname === '/stats') {
@@ -161,4 +162,29 @@ async function saveAct(b, env) {
   await env.SKI.put('act:' + id + ':' + dist, JSON.stringify({ km, vert, runs }), { expirationTtl: 60 * 86400 });
   await env.SKI.delete('stats');
   return { ok: true };
+}
+
+// Food nearby: asks OpenStreetMap's Overpass servers for restaurants, cafés, bars and
+// mountain huts around a point, server-to-server (phones' browsers often get blocked).
+async function food(url, cors) {
+  const lat = +url.searchParams.get('lat'), lon = +url.searchParams.get('lon');
+  const r = Math.min(8000, Math.max(500, +url.searchParams.get('r') || 2500));
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return json({ error: 'bad location' }, cors, 400);
+  const q = `[out:json][timeout:20];(nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub)$"]["name"](around:${r},${lat},${lon});` +
+    `nwr["tourism"="alpine_hut"](around:${r},${lat},${lon}););out center tags 80;`;
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  const tried = [];
+  for (const s of servers) {
+    try {
+      const res = await fetch(s, {
+        method: 'POST', body: 'data=' + encodeURIComponent(q),
+        headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'FamilySkiTrip/1.0 (iand74.github.io/family-ski-trip)' },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.ok) return new Response(res.body, { headers: { 'content-type': 'application/json', ...cors } });
+      tried.push(new URL(s).hostname + ' ' + res.status);
+    } catch (e) { tried.push(new URL(s).hostname + ' ' + (e && e.name || 'error')); }
+  }
+  return json({ error: 'all servers busy', tried }, cors, 502);
 }

@@ -24,4 +24,4 @@ window.SKI_FAMILY_CODE = "QAxNtU0PHeqQ";
 
 // Strava helper address (your Cloudflare Worker), e.g. "https://ski-strava.yourname.workers.dev".
 // Leave as null until it's set up; the Ski stats card stays hidden.
-window.SKI_STRAVA_URL = null;
+window.SKI_STRAVA_URL = "https://ski-strava.ianmylesuk.workers.dev";

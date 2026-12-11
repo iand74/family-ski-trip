@@ -21,3 +21,7 @@ window.SKI_FIREBASE = {
 */
 // Secret family code: keeps your scores in their own private spot in the database.
 window.SKI_FAMILY_CODE = "QAxNtU0PHeqQ";
+
+// Strava helper address (your Cloudflare Worker), e.g. "https://ski-strava.yourname.workers.dev".
+// Leave as null until it's set up; the Ski stats card stays hidden.
+window.SKI_STRAVA_URL = null;

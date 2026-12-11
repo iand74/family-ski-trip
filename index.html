@@ -168,6 +168,14 @@ section[hidden]{display:none}
   <h2>Family points battle</h2>
   <p class="mute">Draw a challenge each day (or each lift). Whoever nails it takes the points. Loser buys the hot chocolates.</p>
   <p id="sync" style="font-weight:600;margin:10px 0 0" aria-live="polite"></p>
+  <style>.st{width:100%;border-collapse:collapse;margin-top:10px}.st th,.st td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.st th:first-child,.st td:first-child{text-align:left}
+  .st th{font-size:13px;color:var(--mute);font-weight:600}.st td b{color:var(--red)}</style>
+  <div class="card" id="stCard" hidden><div class="row" style="justify-content:space-between"><h3>Ski stats</h3>
+    <div class="seg" role="group" id="stSeg"><button data-v="today" aria-pressed="true">Today</button><button data-v="trip" aria-pressed="false">Whole trip</button></div></div>
+    <p class="mute" id="stDay" style="margin:4px 0 0;font-size:14px"></p>
+    <div class="scroll"><table class="st"><thead><tr><th>Skier</th><th>Distance</th><th>Top speed</th><th>Vertical</th><th>Runs</th></tr></thead><tbody id="stBody"></tbody></table></div>
+    <p class="mute" style="font-size:13px;margin:8px 0 0">From Strava, once each day’s Alpine Ski activity is saved. Distance and vertical are downhill only — lifts left out. Best of the day in red.</p>
+    <div class="row" style="margin-top:12px"><a class="btn" id="stConnect" style="text-decoration:none;background:#fc4c02" hidden>Connect my Strava</a><button class="ghost" id="stRefresh">Refresh</button><span class="mute" id="stMsg" aria-live="polite" style="font-size:14px"></span></div></div>
   <div class="card"><h3>Leaderboard</h3><div class="lb" id="lb" style="margin-top:12px"></div>
     <div class="row" style="margin-top:14px"><button id="copyLb">Copy standings for the family chat</button><span class="mute" id="copyMsg" aria-live="polite"></span></div></div>
   <div class="card chal">
@@ -264,7 +272,7 @@ $('#pinBox').onsubmit=async e=>{e.preventDefault();let h='';try{h=await sha('ski
 $('#pinBack').onclick=askMe;
 const isAdmin=()=>me===0&&adm===true;
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -418,7 +426,33 @@ $('#names').addEventListener('input',pushNames);
   r.child('challenge/mapT').on('value',s=>{const t=+s.val()||0;if(!t||t===load('mapT',0))return;r.child('challenge/map').get().then(m=>gotMap(t,m.val())).catch(()=>{})});
 })();
 
+/* strava ski stats (via the Cloudflare helper in config.js) */
+let stData=null,stView='today';
+const SW=(window.SKI_STRAVA_URL||'').replace(/\/$/,'');
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const renderSt=()=>{if(!SW)return;$('#stCard').hidden=false;
+  const c=$('#stConnect');c.hidden=me===null;if(me!==null){c.href=SW+'/connect?p='+me;const p=stData&&stData.people[me];c.textContent=p&&p.connected?'Reconnect my Strava':'Connect my Strava'}
+  $$('#stSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===stView));
+  if(!stData){$('#stBody').innerHTML='<tr><td colspan="5" class="mute">Loading…</td></tr>';return}
+  const today=ymd(new Date()),dep=$('#dep').value;
+  const rows=fam.map((n,i)=>{const p=stData.people[i]||{};const r={n,i,con:!!p.connected,exp:!!p.expired,km:0,top:0,vert:0,runs:0};
+    Object.entries(p.days||{}).forEach(([d,v])=>{if(stView==='today'?d!==today:(dep&&d<dep))return;r.km+=+v.km||0;r.vert+=+v.vert||0;r.runs+=+v.runs||0;r.top=Math.max(r.top,+v.top||0)});return r});
+  const best=k=>Math.max(0,...rows.map(r=>r[k]));const B={km:best('km'),top:best('top'),vert:best('vert'),runs:best('runs')};
+  const cell=(r,k,u)=>{const v=k==='km'?r.km.toFixed(1):Math.round(r[k]).toLocaleString();return r[k]>0&&r[k]===B[k]?`<b>${v}${u}</b>`:v+u};
+  $('#stBody').innerHTML=rows.sort((a,b)=>b.km-a.km).map(r=>r.con?`<tr><td>${esc(r.n)}</td><td>${cell(r,'km',' km')}</td><td>${cell(r,'top',' km/h')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`
+    :`<tr><td>${esc(r.n)}</td><td colspan="4" class="mute" style="text-align:left">${r.exp?'Strava sign-in expired — reconnect':'Not connected to Strava yet'}</td></tr>`).join('');
+  $('#stDay').textContent=stView==='today'?new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):(dep?'Since '+new Date(dep+'T12:00').toLocaleDateString([], {day:'numeric',month:'long'}):'Last 45 days')};
+const loadSt=fresh=>{if(!SW)return;$('#stMsg').textContent=fresh?'Checking Strava…':'';
+  fetch(SW+'/stats'+(fresh?'?fresh=1':'')).then(r=>r.json()).then(d=>{if(!d||!Array.isArray(d.people))throw 0;stData=d;try{localStorage.setItem('ski_st',JSON.stringify(d))}catch(e){}
+    $('#stMsg').textContent='Updated '+new Date(d.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderSt()})
+  .catch(()=>{$('#stMsg').textContent='Couldn’t reach Strava — showing last saved stats.';renderSt()})};
+if(SW){stData=load('st',null);renderSt();loadSt(false);setInterval(()=>{if(!document.hidden&&!$('#battle').hidden)loadSt(false)},300000);
+  $('#stRefresh').onclick=()=>loadSt(true);$$('#stSeg button').forEach(b=>b.onclick=()=>{stView=b.dataset.v;renderSt()});
+  const q=new URLSearchParams(location.search).get('strava');if(q){show('battle');
+    $('#stMsg').textContent={ok:'Strava connected ✓',denied:'Strava connection cancelled.',noactivity:'Please tick “View data about your activities” when connecting.',error:'Something went wrong connecting Strava — try again.'}[q]||'';
+    history.replaceState(null,'',location.pathname+'#battle');if(q==='ok')loadSt(true)}}
 renderMe();if(me===null)askMe();
+
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* piste map */

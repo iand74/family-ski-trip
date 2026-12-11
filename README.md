@@ -13,3 +13,7 @@ Open it on each phone and use **Share → Add to Home Screen** so it works like 
 5. Paste that object into `config.js` in place of `null` (make sure it includes `databaseURL`), and commit.
 
 Until that's done the app still works, but scores save only on each phone.
+
+## Strava ski stats (optional)
+
+`strava-worker.js` is a small Cloudflare Worker that keeps everyone's Strava sign-in off the public site and gives the app daily totals only (downhill distance, top speed, vertical, runs). Set `window.SKI_STRAVA_URL` in `config.js` to the Worker's address to show the Ski stats card on the Battle tab.

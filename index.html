@@ -75,18 +75,20 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
 <div class="meetBar" id="meetBar" hidden><b id="meetWhen"></b><span id="meetWhere"></span><button id="meetGo" hidden>Show on map</button></div>
 
 <style>
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{background:none;color:var(--mute);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px}
 nav.tabs button{position:relative}
 nav.tabs button[aria-selected=true]{color:var(--blue);font-weight:700;background:light-dark(#e6effa,#1a3354)}
 nav.tabs button[aria-selected=true]::before{content:'';position:absolute;top:0;left:18%;right:18%;height:4px;border-radius:0 0 4px 4px;background:var(--blue)}
 nav.tabs i{width:14px;height:14px;display:block;border-radius:3px}
 section[hidden]{display:none}
+.mapmode .hero,.mapmode .meetBar{display:none!important}.mapmode #map{padding-top:12px}.mapmode #map>h2{display:none}.mapmode #map>.card:first-of-type{margin-top:0;padding:12px}
 </style>
 <nav class="tabs" role="tablist">
   <button role="tab" data-t="trip"><i style="background:var(--green)"></i>Trip</button>
   <button role="tab" data-t="games"><i style="background:var(--blue);border-radius:50%"></i>Games</button>
   <button role="tab" data-t="battle"><i style="background:var(--red);transform:rotate(45deg) scale(.85)"></i>Battle</button>
+  <button role="tab" data-t="map"><i style="background:var(--gold);border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></i>Map</button>
   <button role="tab" data-t="slopes"><i style="background:var(--ink);transform:rotate(45deg) scale(.85)"></i>Slopes</button>
 </nav>
 
@@ -128,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 37</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 39</p>
 </section>
 
 <!-- GAMES -->
@@ -256,7 +258,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
 .sos{background:var(--red);color:#fff;border-radius:16px;padding:18px;margin-top:16px}.sos b{font:800 48px "Barlow Condensed",sans-serif}</style>
 <section id="slopes" class="band" hidden>
   <h2>On the mountain</h2>
-  <style>#pmap{height:min(62vh,520px);border-radius:14px;margin-top:12px;background:#dfeaf6;z-index:0}
+  <style>#pmap{height:max(340px,calc(100vh - 250px));height:max(340px,calc(100dvh - 250px));border-radius:14px;margin-top:12px;background:#dfeaf6;z-index:0}
   .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:10px}.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
   #myMap img{width:100%;border-radius:12px;margin-top:12px;display:block}</style>
   <style>.wxNow{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-top:10px}.wxNow b{font:800 clamp(40px,9vw,56px) "Barlow Condensed",sans-serif;line-height:1}
@@ -283,20 +285,6 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
       <label class="tog" style="margin-top:10px"><input type="checkbox" id="meetPin"> Drop a pin where I’m standing now</label>
       <div class="row" style="margin-top:10px"><button type="submit">Set meet-up for everyone</button><button type="button" class="ghost" id="meetClear">Clear</button></div>
       <p class="mute" id="meetMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></form></div>
-  <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
-    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
-    <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
-    <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
-      <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
-      <div class="row"><input id="famPass" type="password" autocomplete="off" autocapitalize="off" style="flex:1"><button type="submit">Save</button></div></form>
-    <div class="fam" id="famList"></div>
-    <button class="ghost" id="passChange" style="margin-top:10px">Change family password on this phone</button></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><button class="ghost" id="pmMe">Show where I am</button></div>
-    <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
-    <div id="pmap" hidden></div>
-    <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
-    <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
-  </div>
   <div class="card"><h3>Official piste map</h3>
     <p class="mute" id="mapNoteP" style="margin:6px 0 10px"></p>
     <div class="row"><label class="btn" id="mapAdd" for="mapFile" style="display:inline-flex;align-items:center" hidden>Add map photo or PDF</label><input type="file" id="mapFile" accept="image/*,application/pdf,.pdf" hidden><a class="btn" id="mapSearch" style="text-decoration:none;background:transparent;color:var(--ink);border:1px solid var(--line)" target="_blank" rel="noopener" hidden>Find the official map</a></div>
@@ -324,6 +312,24 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <div class="card"><h3>Family plan</h3><ul style="padding-left:1.2em;margin-bottom:0"><li>Agree a meeting point and time if anyone gets split up.</li><li>Phones die fast in the cold — inside pocket, plus a power bank.</li><li>UV gets stronger with altitude and snow reflects it: SPF 50, lip balm, cat. 3–4 goggles.</li><li>Drink water at lunch — altitude dehydrates you fast.</li><li>Take GHIC/EHIC and travel insurance details with you, covering winter sports.</li></ul></div>
   </div>
 </section>
+<!-- MAP -->
+<section id="map" class="band" hidden>
+  <h2>Family map</h2>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><div class="row" style="gap:8px"><button id="mapAll" style="min-height:40px;padding:6px 14px">Everyone</button><button class="ghost" id="pmMe" style="min-height:40px;padding:6px 14px">Me</button></div></div>
+    <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
+    <div id="pmap" hidden></div>
+    <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
+    <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
+  </div>
+  <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
+    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
+    <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
+    <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
+      <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
+      <div class="row"><input id="famPass" type="password" autocomplete="off" autocapitalize="off" style="flex:1"><button type="submit">Save</button></div></form>
+    <div class="fam" id="famList"></div>
+    <button class="ghost" id="passChange" style="margin-top:10px">Change family password on this phone</button></div>
+</section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -338,7 +344,7 @@ const save=(k,v)=>{try{localStorage.setItem('ski_'+k,JSON.stringify(v))}catch(e)
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* tabs */
-const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);if(t==='slopes'&&typeof pmResort==='function')setTimeout(pmResort,0);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
+const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);document.body.classList.toggle('mapmode',t==='map');if((t==='slopes'||t==='map')&&typeof pmResort==='function')setTimeout(pmResort,0);if(t==='map'&&typeof mapOpened==='function')setTimeout(mapOpened,50);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{show(b.dataset.t);scrollTo(0,0)});
 show(load('tab','trip'));
 
@@ -668,13 +674,13 @@ if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
 
 /* piste map */
 let pm=null,pmFor=null,pmMeM=null;
-function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.trim();const t=$('#slopes');
+function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.trim();const t=$('#map');
   $('#pmTitle').textContent=name?name+' piste map':'Piste map';
   const ms=$('#mapSearch');if(name){ms.hidden=false;ms.href='https://www.google.com/search?q='+encodeURIComponent(name+' official piste map')}else ms.hidden=true;
   if(!name){$('#pmap').hidden=true;$('#pmKey').hidden=true;$('#pmMsg').textContent='Enter your resort on the Trip tab and its runs and lifts appear here.';return}
   if(t.hidden||!window.L)return;
   if(pmFor===name&&pm){pm.invalidateSize();return}
-  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent=(c[2]?'Showing '+c[2]+'. ':'')+'Pinch to zoom and drag to explore the runs and lifts. Wrong place? Ian can add the country to the resort name.';
+  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent=(c[2]?c[2].split(',').slice(0,2).join(',')+' · ':'')+'pinch to zoom. Wrong place? Ian can add the country to the resort name.';
     if(!pm){pm=L.map('pmap',{zoomControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
       L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}
@@ -745,12 +751,14 @@ function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLa
   Object.entries(locs).forEach(([i,l])=>{if(!l.p)return;L.marker([l.p.lat,l.p.lon],{icon:L.divIcon({className:'',html:`<span class="who-pin">${esc(fam[i])} · ${esc(ago(l.t))}</span>`,iconSize:[0,0]})}).addTo(pinLayer)});
   if(meetPinLL)L.marker(meetPinLL,{icon:L.divIcon({className:'',html:'<span class="who-pin meet">Meet here</span>',iconSize:[0,0]})}).addTo(pinLayer)}
 function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
-  if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[40,40],maxZoom:16})}
+  if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[50,50],maxZoom:16})}
 $('#shareLoc').checked=!!load('shareLoc',false);
+async function mapOpened(){scrollTo(0,0);if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
+$('#mapAll').onclick=async()=>{if(!load('famPass','')){needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll()};
 $('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
-  document.getElementById('pmap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(fitAll,400)};
+  scrollTo({top:0,behavior:'smooth'});setTimeout(fitAll,400)};
 setInterval(()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc();if(!document.hidden){readLocs();renderMeet()}},30*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc()});
 setTimeout(()=>{if($('#shareLoc').checked)sendLoc()},4000);
@@ -762,7 +770,7 @@ async function renderMeet(){const m=meet&&typeof meet.place==='string'&&+meet.at
   $('#meetInfo').textContent=`${m.place} at ${tm} (${when}).`;
   meetPinLL=null;if(m.pin){const p=await dec(m.pin);if(p&&p.lat)meetPinLL=[p.lat,p.lon]}
   $('#meetGo').hidden=!meetPinLL;drawPins()}
-$('#meetGo').onclick=()=>{show('slopes');setTimeout(()=>{if(pm&&meetPinLL){document.getElementById('pmap').scrollIntoView({block:'center'});pm.setView(meetPinLL,16)}},300)};
+$('#meetGo').onclick=()=>{show('map');setTimeout(()=>{if(pm&&meetPinLL)pm.setView(meetPinLL,16)},600)};
 setInterval(()=>{if(!document.hidden&&meet)renderMeet()},30000);
 $('#meetForm').onsubmit=async e=>{e.preventDefault();if(!isAdmin())return;const r=fbRef();const place=$('#meetPlace').value.trim()||'Meet-up';const [h,mi]=$('#meetTime').value.split(':').map(Number);
   const d=new Date();d.setHours(h,mi,0,0);if(d.getTime()<Date.now()-5*60000)d.setDate(d.getDate()+1);
@@ -800,7 +808,7 @@ $('#mapFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(
       if(doc.numPages>1)$('#myMap').insertAdjacentHTML('afterbegin','<p class="mute">Used page 1 of '+doc.numPages+' from the PDF.</p>')}
     catch(x){$('#myMap').innerHTML='<p class="mute">Couldn’t read that PDF — try a screenshot of it instead.</p>'}return}
   const img=new Image();img.onload=()=>{sendMap(img,img.width,img.height);URL.revokeObjectURL(img.src)};img.onerror=()=>{$('#myMap').innerHTML='<p class="mute">Couldn’t open that image.</p>'};img.src=URL.createObjectURL(f)};
-if(!$('#slopes').hidden)setTimeout(pmResort,0);else pmResort();
+if(!$('#map').hidden){setTimeout(pmResort,0);setTimeout(()=>mapOpened(),300)}else pmResort();
 
 /* slopes */
 $('#rescue').value=load('rescue','');$('#rescue').oninput=e=>save('rescue',e.target.value);

@@ -223,7 +223,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
    .wxd>div>div:nth-child(4){grid-column:3;grid-row:2;text-align:right}.wxd>div>div:nth-child(5){grid-column:2;grid-row:2;font-size:13px}
    .wxd>div>div:nth-child(6){grid-column:2/4;grid-row:3;font-size:12px}.wxd .sn:empty,.wxd .sn.none{display:none}}</style>
   <div class="card" id="wxCard"><div class="row" style="justify-content:space-between"><h3 id="wxTitle">Weather</h3>
-    <div class="seg" role="group" id="wxSeg"><button data-h="0" aria-pressed="true">Village</button><button data-h="1000" aria-pressed="false">Up the mountain</button></div></div>
+    <div class="seg" role="group" id="wxSeg"><button data-h="1000" aria-pressed="true">Up the mountain</button><button data-h="0" aria-pressed="false">Village</button></div></div>
     <p class="mute" id="wxMsg" style="margin:6px 0 0">Enter your resort on the Trip tab to see its forecast.</p>
     <div id="wxNow"></div><div class="scroll"><div class="wxd" id="wxDays"></div></div>
     <p class="mute" style="font-size:13px;margin:10px 0 0">Forecast from Open-Meteo, updated every 3 hours from 7am to 5pm. “Up the mountain” is estimated for 1,000 m above the village. New snow in blue; the busiest snow day is highlighted. Always check the resort’s own snow report and avalanche bulletin.</p></div>
@@ -535,25 +535,26 @@ function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.
   if(!name){$('#pmap').hidden=true;$('#pmKey').hidden=true;$('#pmMsg').textContent='Enter your resort on the Trip tab and its runs and lifts appear here.';return}
   if(t.hidden||!window.L)return;
   if(pmFor===name&&pm){pm.invalidateSize();return}
-  const cache=load('geo',{});
-  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent='Pinch to zoom and drag to explore the runs and lifts.';
+  const go=c=>{pmFor=name;$('#pmap').hidden=false;$('#pmKey').hidden=false;$('#pmMsg').textContent=(c[2]?'Showing '+c[2]+'. ':'')+'Pinch to zoom and drag to explore the runs and lifts. Wrong place? Ian can add the country to the resort name.';
     if(!pm){pm=L.map('pmap',{zoomControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
       L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}
     pm.setView([c[0],c[1]],13);setTimeout(()=>{pm.invalidateSize();if(typeof drawPins==='function')drawPins()},50)};
-  if(cache[name.toLowerCase()])return go(cache[name.toLowerCase()]);
   $('#pmMsg').textContent='Finding '+name+'…';
-  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(name)).then(r=>r.json()).then(a=>{
-    if(!a.length){$('#pmMsg').textContent='Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.';$('#pmap').hidden=true;return}
-    const c=[+a[0].lat,+a[0].lon];cache[name.toLowerCase()]=c;save('geo',cache);go(c)}).catch(()=>{$('#pmMsg').textContent='No signal — the live map needs a connection. Your saved photo below still works.'})}
+  geo(name).then(go).catch(e=>{$('#pmap').hidden=true;$('#pmMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.':'No signal — the live map needs a connection. Your saved photo below still works.'})}
 $('#pmMe').onclick=()=>{if(!navigator.geolocation||!pm){$('#pmMsg').textContent=pm?'Location isn’t available on this phone.':'Enter your resort first.';return}
   navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
     if(pmMeM)pmMeM.setLatLng(ll);else pmMeM=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(pm).bindPopup('You are here');
     pm.setView(ll,15)},()=>{$('#pmMsg').textContent='Couldn’t get your location — check location is allowed for this app.'},{enableHighAccuracy:true,timeout:15000})};
 /* weather forecast (Open-Meteo, no key needed) */
-var wxUp=0,wxFor='',wxBusy=false;
-function geo(name){const cache=load('geo',{}),k=name.toLowerCase();if(cache[k])return Promise.resolve(cache[k]);
-  return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(name)).then(r=>r.json()).then(a=>{if(!a.length)throw new Error('notfound');const c=[+a[0].lat,+a[0].lon];cache[k]=c;save('geo',cache);return c})}
+var wxUp=1000,wxFor='',wxBusy=false;
+function geo(name){const cache=load('geo2',{}),k=name.toLowerCase();if(cache[k])return Promise.resolve(cache[k]);
+  return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=8&accept-language=en&q='+encodeURIComponent(name)).then(r=>r.json()).then(a=>{
+    a=a.filter(x=>['place','boundary','landuse','tourism','leisure','natural'].includes(x.class));if(!a.length)throw new Error('notfound');
+    const pick=c=>{const v=[+c.lat,+c.lon,String(c.display_name||'').split(',').slice(0,3).join(',')];cache[k]=v;save('geo2',cache);return v};
+    if(a.length===1)return pick(a[0]);
+    return fetch('https://api.open-meteo.com/v1/elevation?latitude='+a.map(x=>(+x.lat).toFixed(4)).join(',')+'&longitude='+a.map(x=>(+x.lon).toFixed(4)).join(','))
+      .then(r=>r.json()).then(e=>{const el=e.elevation||[];let b=0;el.forEach((h,i)=>{if((+h||0)>(+el[b]||0))b=i});return pick(a[b])}).catch(()=>pick(a[0]))})}
 const WX={0:'Clear',1:'Mostly clear',2:'Partly cloudy',3:'Cloudy',45:'Fog',48:'Freezing fog',51:'Light drizzle',53:'Drizzle',55:'Heavy drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Light rain',63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Freezing rain',71:'Light snow',73:'Snow',75:'Heavy snow',77:'Snow grains',80:'Showers',81:'Showers',82:'Heavy showers',85:'Snow showers',86:'Heavy snow showers',95:'Thunderstorm',96:'Thunder & hail',99:'Thunder & hail'};
 function wxRender(d){if(!d||!d.daily)return;const c=d.current||{},dl=d.daily;
   $('#wxNow').innerHTML=`<div class="wxNow"><b>${Math.round(c.temperature_2m)}°C</b><span><strong>${esc(WX[c.weather_code]||'—')}</strong><br><span class="mute">Feels like ${Math.round(c.apparent_temperature)}°C · wind ${Math.round(c.wind_speed_10m)} km/h${+c.snowfall>0?' · snowing':''}</span></span></div>`;
@@ -561,11 +562,11 @@ function wxRender(d){if(!d||!d.daily)return;const c=d.current||{},dl=d.daily;
   const fl=i=>{const h=d.hourly&&d.hourly.freezing_level_height;if(!h)return null;const v=h[i*24+12];return v==null?null:Math.round(v/50)*50};
   $('#wxDays').innerHTML=dl.time.map((t,i)=>{const sn=+dl.snowfall_sum[i]||0,f=fl(i);
     return `<div class="${sn>0&&sn===mx&&sn>=2?'hot':''}"><div class="dn">${i===0?'Today':new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})}</div><div>${esc(WX[dl.weather_code[i]]||'—')}</div><div><strong>${Math.round(dl.temperature_2m_max[i])}°</strong> / ${Math.round(dl.temperature_2m_min[i])}°</div><div class="sn">${sn>=0.5?Math.round(sn)+' cm snow':'&nbsp;'}</div><div class="mute">Wind ${Math.round(dl.wind_speed_10m_max[i])} km/h</div>${f!=null?`<div class="mute" style="font-size:12px">0° at ${f.toLocaleString()} m</div>`:''}</div>`}).join('');
-  $('#wxMsg').textContent=`${d.elevation!=null?'At '+Math.round(d.elevation).toLocaleString()+' m · ':''}updated ${new Date(d.fetched).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`}
+  $('#wxMsg').textContent=`${d.place?d.place+' · ':''}${d.elevation!=null?'at '+Math.round(d.elevation).toLocaleString()+' m · ':''}updated ${new Date(d.fetched).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`}
 function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=name?name+' weather':'Weather';
   $$('#wxSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===wxUp));
   if(!name){$('#wxNow').innerHTML='';$('#wxDays').innerHTML='';$('#wxMsg').textContent='Enter your resort on the Trip tab to see its forecast.';return}
-  const key=name.toLowerCase()+'|'+wxUp,saved=load('wx',{});
+  const key=name.toLowerCase()+'|'+wxUp,saved=load('wx2',{});
   if(saved[key])wxRender(saved[key]);
   const h=new Date().getHours(),day=h>=7&&h<17;
   if(!force&&saved[key]&&(!day||Date.now()-saved[key].fetched<3*3600000)){wxFor=key;return}
@@ -574,7 +575,7 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
       +'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max&hourly=freezing_level_height';
     const up=wxUp?fetch(base).then(r=>r.json()).then(v=>'&elevation='+Math.round((+v.elevation||0)+wxUp)):Promise.resolve('');
     return up.then(e=>fetch(base+e)).then(r=>r.json())})
-  .then(d=>{if(!d||!d.daily)throw 0;d.fetched=Date.now();const all=load('wx',{});all[key]=d;save('wx',all);if(wxFor===key)wxRender(d)})
+  .then(d=>{if(!d||!d.daily)throw 0;d.fetched=Date.now();d.place=(load('geo2',{})[name.toLowerCase()]||[])[2]||'';const all=load('wx2',{});all[key]=d;save('wx2',all);if(wxFor===key)wxRender(d)})
   .catch(e=>{$('#wxMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country.':(saved[key]?'No signal — showing the forecast saved at '+new Date(saved[key].fetched).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.':'No signal — the forecast needs a connection.')})
   .finally(()=>{wxBusy=false})}
 $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});

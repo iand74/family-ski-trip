@@ -130,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 39</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 40</p>
 </section>
 
 <!-- GAMES -->
@@ -321,6 +321,13 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
     <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
   </div>
+  <style>.food{list-style:none;padding:0;margin:10px 0 0}.food li{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+  .food b{font-size:17px}.food .d{font:800 20px "Barlow Condensed",sans-serif;text-align:right;white-space:nowrap}.food .m{grid-column:1/3;font-size:14px;color:var(--mute)}
+  .food .acts{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap}.food .acts a,.food .acts button{min-height:38px;padding:6px 12px;font-size:14px;border-radius:10px;text-decoration:none;display:inline-flex;align-items:center}
+  .food-pin{background:#f28c28;color:#fff;border:2px solid #fff;border-radius:12px;padding:1px 7px;font:700 12px Barlow,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0006;transform:translate(-50%,-50%);display:inline-block}</style>
+  <div class="card" id="foodCard"><div class="row" style="justify-content:space-between"><h3>Food nearby</h3><button id="foodBtn" style="background:#f28c28">Find food near me</button></div>
+    <p class="mute" id="foodMsg" style="margin:6px 0 0;font-size:14px">Restaurants, cafés, bars and mountain huts closest to where you are, from OpenStreetMap. Distances are as the crow flies — check the piste map for the route.</p>
+    <ul class="food" id="foodList"></ul></div>
   <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
     <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
@@ -684,7 +691,7 @@ function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.
     if(!pm){pm=L.map('pmap',{zoomControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
       L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}
-    pm.setView([c[0],c[1]],13);setTimeout(()=>{pm.invalidateSize();if(typeof drawPins==='function')drawPins()},50)};
+    pm.setView([c[0],c[1]],13);setTimeout(()=>{pm.invalidateSize();if(typeof drawPins==='function')drawPins();if(typeof foodPins==='function'&&foodItems.length)foodPins()},50)};
   $('#pmMsg').textContent='Finding '+name+'…';
   geo(name).then(go).catch(e=>{$('#pmap').hidden=true;$('#pmMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.':'No signal — the live map needs a connection. Your saved photo below still works.'})}
 $('#pmMe').onclick=()=>{if(!navigator.geolocation||!pm){$('#pmMsg').textContent=pm?'Location isn’t available on this phone.':'Enter your resort first.';return}
@@ -779,6 +786,33 @@ $('#meetForm').onsubmit=async e=>{e.preventDefault();if(!isAdmin())return;const 
   const m={place:place.slice(0,80),at:d.getTime(),pin};meet=m;renderMeet();
   if(r)r.child('challenge/meet').set(m).then(()=>{$('#meetMsg').textContent='Sent to everyone ✓'}).catch(()=>{$('#meetMsg').textContent='Couldn’t send — check signal.'});else $('#meetMsg').textContent='Set on this phone only (no connection).'};
 $('#meetClear').onclick=()=>{const r=fbRef();meet=null;renderMeet();if(r)r.child('challenge/meet').remove();$('#meetMsg').textContent='Cleared.'};
+/* food nearby (OpenStreetMap via Overpass, no key needed) */
+var foodLayer=null,foodItems=[];
+const distM=(a,b,c,d)=>{const R=6371000,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r,h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const KIND={restaurant:'Restaurant',cafe:'Café',fast_food:'Snacks',bar:'Bar',pub:'Pub',alpine_hut:'Mountain hut'};
+const dirLink=(lat,lon)=>/iPhone|iPad|iPod/.test(navigator.userAgent)?`https://maps.apple.com/?daddr=${lat},${lon}&dirflg=w`:`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`;
+function foodPins(){if(!pm||!window.L)return;if(foodLayer)foodLayer.remove();foodLayer=L.layerGroup().addTo(pm);
+  foodItems.slice(0,15).forEach((f,k)=>{f.mk=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:`<span class="food-pin">${k+1}</span>`,iconSize:[0,0]})}).addTo(foodLayer).bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.kind)} · ${esc(f.dtxt)}`)})}
+function foodRender(from){const ul=$('#foodList');if(!foodItems.length){ul.innerHTML='<li class="mute" style="display:block">Nothing listed nearby — try again from somewhere else on the mountain.</li>';return}
+  ul.innerHTML=foodItems.slice(0,15).map((f,k)=>`<li><span><b>${k+1}. ${esc(f.name)}</b></span><span class="d">${esc(f.dtxt)}</span>
+    <span class="m">${esc(f.kind)}${f.cuisine?' · '+esc(f.cuisine):''}${f.hours?' · '+esc(f.hours):''}</span>
+    <span class="acts"><button class="ghost" data-k="${k}">Show on map</button><a class="btn" href="${esc(dirLink(f.lat,f.lon))}" target="_blank" rel="noopener" style="background:#f28c28">Directions</a>${f.phone?`<a class="btn ghost" style="background:transparent;color:var(--ink);border:1px solid var(--line)" href="tel:${esc(f.phone.replace(/[^0-9+]/g,''))}">Call ${esc(f.phone)}</a>`:''}</span></li>`).join('');
+  $$('#foodList button[data-k]').forEach(b=>b.onclick=()=>{const f=foodItems[+b.dataset.k];if(pm){scrollTo({top:0,behavior:'smooth'});pm.setView([f.lat,f.lon],16);setTimeout(()=>f.mk&&f.mk.openPopup(),300)}});
+  foodPins();$('#foodMsg').textContent=`Closest to ${from} · found ${foodItems.length} · straight-line distances.`}
+$('#foodBtn').onclick=async()=>{const msg=$('#foodMsg');msg.textContent='Finding where you are…';let p=null,from='you';
+  try{p=await here()}catch(x){}
+  if(!p&&pm){const c=pm.getCenter();p={lat:c.lat,lon:c.lng};from='the middle of the map (couldn’t get your location)'}
+  if(!p){msg.textContent='Couldn’t get your location — check location is allowed for this app.';return}
+  msg.textContent='Looking for food nearby…';
+  const q=r=>`[out:json][timeout:20];(nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub)$"]["name"](around:${r},${p.lat},${p.lon});nwr["tourism"="alpine_hut"](around:${r},${p.lat},${p.lon}););out center tags 80;`;
+  const get=r=>fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(r)),headers:{'content-type':'application/x-www-form-urlencoded'}}).then(x=>{if(!x.ok)throw 0;return x.json()});
+  try{let d=await get(2500);if((d.elements||[]).length<5)d=await get(7000);
+    foodItems=(d.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);if(lat==null)return null;
+      const m=distM(p.lat,p.lon,lat,lon);return{name:String(t.name||KIND[t.amenity||t.tourism]||'Unnamed').slice(0,60),kind:KIND[t.amenity||t.tourism]||'Food',cuisine:String(t.cuisine||'').replace(/[_;]/g,' ').slice(0,40),hours:String(t.opening_hours||'').slice(0,60),phone:String(t.phone||t['contact:phone']||'').slice(0,24),lat:+lat,lon:+lon,m,dtxt:m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'}})
+      .filter(Boolean).sort((a,b)=>a.m-b.m).filter((f,i,a)=>i===a.findIndex(g=>g.name===f.name&&Math.abs(g.m-f.m)<60));
+    save('food',{t:Date.now(),from,items:foodItems.map(({mk,...f})=>f)});foodRender(from)}
+  catch(x){const c=load('food',null);if(c&&c.items){foodItems=c.items;foodRender(c.from+' (saved '+new Date(c.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' — no signal now)')}else msg.textContent='Couldn’t reach the map data — check signal and try again.'}};
+
 let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()=>{pmFor=null;pmResort()},1200)});
 /* saved photo of the official map (IndexedDB, this phone only) */
 const idb=(mode,fn)=>new Promise((ok,no)=>{try{const o=indexedDB.open('skimap',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');

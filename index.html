@@ -126,11 +126,14 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 30</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 31</p>
 </section>
 
 <!-- GAMES -->
 <style>.seg{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.seg button{flex:none}
+.gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,150px),1fr));gap:8px;margin-top:12px}
+.gpick button{min-height:52px;padding:8px 6px;line-height:1.15;font-size:15px}
+.gpick button[aria-pressed=false]{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .seg button[aria-pressed=false]{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .q{font:700 clamp(22px,4vw,28px) "Barlow Condensed",sans-serif;margin:8px 0 14px}
 .opts{display:grid;gap:10px}.opts button{text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -146,7 +149,7 @@ section[hidden]{display:none}
 <section id="games" class="band" hidden>
   <h2>Games for the journey</h2>
   <p class="mute">Pass the phone round. Quiz points can go straight onto the family battle board.</p>
-  <div class="seg" role="group" id="gseg">
+  <div class="gpick" role="group" id="gseg">
     <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
   </div>
   <div class="card" id="g-quiz"></div>
@@ -380,8 +383,8 @@ renderPack();
 
 /* games switcher */
 const G=['quiz','wyr','scr','bingo','slalom','snow','char','cat','ava'];
-const showG=g=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g))};
-$$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g));showG('quiz');
+const showG=(g,scroll)=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));if(scroll)setTimeout(()=>$('#g-'+g).scrollIntoView({behavior:'smooth',block:'start'}),40)};
+$$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g,true));showG('quiz');
 
 /* quiz */
 const QZ=[
@@ -471,10 +474,12 @@ renderHs();
   const sy=H*0.25;cx.save();cx.translate(x,sy);cx.rotate(steer*0.45);cx.strokeStyle='#111';cx.lineWidth=3;cx.beginPath();cx.moveTo(-5,-10);cx.lineTo(-5,12);cx.moveTo(5,-10);cx.lineTo(5,12);cx.stroke();
   cx.fillStyle='#d7263d';cx.fillRect(-6,-6,12,10);cx.fillStyle='#f2b632';cx.beginPath();cx.arc(0,-10,5,0,7);cx.fill();cx.restore();
   cx.fillStyle='#0c1b2e';cx.font='700 22px "Barlow Condensed",sans-serif';cx.fillText('Gates '+score,12,28);cx.textAlign='right';cx.fillText('Misses '+miss+'/3',W-12,28);cx.textAlign='left';
-  if(st!=='run'){cx.fillStyle='rgba(13,42,77,.82)';cx.fillRect(0,H/2-50,W,100);cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 30px "Barlow Condensed",sans-serif';cx.fillText(msg,W/2,H/2+2);cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+30);cx.textAlign='left'}}
+  if(st!=='run'){const lines=String(msg).split('\n');cx.fillStyle='rgba(13,42,77,.85)';cx.fillRect(0,H/2-62,W,124);cx.fillStyle='#fff';cx.textAlign='center';
+    lines.forEach((l,i)=>{let f=i?24:32;cx.font='800 '+f+'px "Barlow Condensed",sans-serif';while(cx.measureText(l).width>W-24&&f>14){f--;cx.font='800 '+f+'px "Barlow Condensed",sans-serif'}cx.fillText(l,W/2,H/2-18+i*32)});
+    cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+46);cx.textAlign='left'}}
  function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
   else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}
- function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+' · '+score+' gates'+(best&&score>0?' · new best!':'');draw()}
+ function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
  function loop(ts){if(st!=='run')return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
   objs.forEach(o=>o.y-=spd*dt);nextY-=spd*dt;if(nextY<=0){spawn();nextY=Math.max(90,150-score*1.5)}
   const sy=H*0.25;for(const o of objs){if(o.t==='tree'){if(Math.hypot(o.x-x,o.y-sy)<14)return end('Hit a tree')}

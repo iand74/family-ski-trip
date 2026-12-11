@@ -126,7 +126,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 27</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 28</p>
 </section>
 
 <!-- GAMES -->
@@ -244,9 +244,10 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
     <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
-      <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone. Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
+      <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
       <div class="row"><input id="famPass" type="password" autocomplete="off" autocapitalize="off" style="flex:1"><button type="submit">Save</button></div></form>
-    <div class="fam" id="famList"></div></div>
+    <div class="fam" id="famList"></div>
+    <button class="ghost" id="passChange" style="margin-top:10px">Change family password on this phone</button></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><button class="ghost" id="pmMe">Show where I am</button></div>
     <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
     <div id="pmap" hidden></div>
@@ -590,7 +591,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()})
 var meet=null,locRaw={},locs={},famKey=null,meetPinLL=null,pinLayer=null;
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'};
 async function getKey(){if(famKey)return famKey;const p=load('famPass','');if(!p)return null;
-  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(p).trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
   famKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('ski-loc:'+(window.SKI_FAMILY_CODE||'')),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return famKey}
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function enc(o){const k=await getKey();if(!k)return null;const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o))))}}
@@ -598,12 +599,14 @@ async function dec(e){const k=await getKey();if(!k||!e||!e.iv)return null;try{re
 const fbRef=()=>typeof ref!=='undefined'?ref:null;
 const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
+$('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
 $('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
 async function sendLoc(){const r=fbRef();if(!r||me===null)return;if(!load('famPass','')){needPass();return}
   try{const p=await here();const e=await enc(p);if(e)await r.child('challenge/loc/'+me).set({...e,t:Date.now()})}catch(x){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Couldn’t get your location — check location is allowed for this app.</p>')}}
 async function readLocs(){locs={};const keyed=!!load('famPass','');
   for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>6*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
   $('#famList').innerHTML=fam.map((n,i)=>{const l=locs[i];return `<div><span>${esc(n)}${i===me?' (you)':''}</span><span class="mute">${!l?'not sharing':l.p===false?'wrong password':!l.p?'enter password to see':esc(ago(l.t))}</span></div>`}).join('');
+  if(Object.values(locs).some(l=>l.p===false))$('#famList').insertAdjacentHTML('beforeend','<p class="mute" style="font-size:14px;margin:6px 0 0">“Wrong password” means that phone and this one used different words. Tap “Change family password” on whichever phone is different and type the family word again.</p>');
   drawPins()}
 function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLayer=L.layerGroup().addTo(pm);
   Object.entries(locs).forEach(([i,l])=>{if(!l.p)return;L.marker([l.p.lat,l.p.lon],{icon:L.divIcon({className:'',html:`<span class="who-pin">${esc(fam[i])} · ${esc(ago(l.t))}</span>`,iconSize:[0,0]})}).addTo(pinLayer)});

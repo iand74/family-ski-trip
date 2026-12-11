@@ -125,6 +125,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 26</p>
 </section>
 
 <!-- GAMES -->
@@ -526,7 +527,9 @@ if(SW){stData=load('st',null);renderSt();loadSt(false);setInterval(()=>{if(!docu
     history.replaceState(null,'',location.pathname+'#battle');if(q==='ok')loadSt(true)}}
 renderMe();if(me===null)askMe();
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update()})}).catch(()=>{})}
 
 /* piste map */
 let pm=null,pmFor=null,pmMeM=null;

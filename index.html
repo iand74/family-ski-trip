@@ -126,7 +126,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 29</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 30</p>
 </section>
 
 <!-- GAMES -->
@@ -167,7 +167,7 @@ section[hidden]{display:none}
   <style>#slc{width:100%;height:min(62vh,520px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
-  .kb button:disabled{opacity:.35}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
+  .kb button:disabled{opacity:.35}.kb button.hit:disabled{opacity:1}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
   .word{font:800 clamp(30px,8vw,44px) "Barlow Condensed",sans-serif;letter-spacing:.18em;text-align:center;margin-top:8px;overflow-wrap:anywhere}
   .bigcard{background:var(--deep);color:#fff;border-radius:16px;padding:28px 18px;text-align:center;font:800 clamp(28px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;margin-top:12px;min-height:140px;display:flex;align-items:center;justify-content:center}
   .timer{font:800 44px "Barlow Condensed",sans-serif;color:var(--red);text-align:center}
@@ -470,7 +470,7 @@ renderHs();
   objs.forEach(o=>{if(o.t==='tree')tree(o.x,o.y);else{const c=o.c;pole(o.x-o.g/2,o.y,c);pole(o.x+o.g/2,o.y,c)}});
   const sy=H*0.25;cx.save();cx.translate(x,sy);cx.rotate(steer*0.45);cx.strokeStyle='#111';cx.lineWidth=3;cx.beginPath();cx.moveTo(-5,-10);cx.lineTo(-5,12);cx.moveTo(5,-10);cx.lineTo(5,12);cx.stroke();
   cx.fillStyle='#d7263d';cx.fillRect(-6,-6,12,10);cx.fillStyle='#f2b632';cx.beginPath();cx.arc(0,-10,5,0,7);cx.fill();cx.restore();
-  cx.fillStyle='#0c1b2e';cx.font='700 22px "Barlow Condensed",sans-serif';cx.fillText('Gates '+score,12,28);cx.fillText('Misses '+miss+'/3',W-96,28);
+  cx.fillStyle='#0c1b2e';cx.font='700 22px "Barlow Condensed",sans-serif';cx.fillText('Gates '+score,12,28);cx.textAlign='right';cx.fillText('Misses '+miss+'/3',W-12,28);cx.textAlign='left';
   if(st!=='run'){cx.fillStyle='rgba(13,42,77,.82)';cx.fillRect(0,H/2-50,W,100);cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 30px "Barlow Condensed",sans-serif';cx.fillText(msg,W/2,H/2+2);cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+30);cx.textAlign='left'}}
  function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
   else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}

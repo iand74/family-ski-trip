@@ -454,9 +454,24 @@ const renderSt=()=>{if(!SW)return;$('#stCard').hidden=false;
     :`<tr><td>${esc(r.n)}</td><td colspan="4" class="mute" style="text-align:left">${r.exp?'Strava sign-in expired — reconnect':'Not connected to Strava yet'}</td></tr>`).join('');
   $('#stReset').hidden=!isAdmin();
   $('#stDay').textContent=stView==='today'?new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):(dep?'Since '+new Date(dep+'T12:00').toLocaleDateString([], {day:'numeric',month:'long'}):'Last 45 days')};
+/* phones work out downhill distance, vertical and runs for new activities, then save them to the helper */
+const crunched=new Set();
+const skiCalc=(dist,alt)=>{const n=alt.length,w=5,ps=[0];for(let i=0;i<n;i++)ps.push(ps[i]+alt[i]);
+  const sm=alt.map((_,i)=>{const a=Math.max(0,i-w),b=Math.min(n-1,i+w);return (ps[b+1]-ps[a])/(b-a+1)});
+  let down=0,vert=0,runs=0,going='up',peak=sm[0],low=sm[0];
+  for(let i=1;i<n;i++){if(sm[i]<sm[i-1]-0.05)down+=Math.max(0,dist[i]-dist[i-1]);
+    if(going==='up'){if(sm[i]>peak)peak=sm[i];if(sm[i]<peak-40){going='down';low=sm[i];runs++}}
+    else{if(sm[i]<low)low=sm[i];if(sm[i]>low+30){vert+=peak-low;going='up';peak=sm[i]}}}
+  if(going==='down')vert+=peak-low;return{km:Math.round(down/100)/10,vert:Math.round(vert),runs}};
+const crunch=async list=>{let any=false;
+  for(const j of list.filter(x=>!crunched.has(x.id)).slice(0,4)){crunched.add(j.id);
+    try{const s=await (await fetch(`${SW}/streams?p=${j.p}&id=${j.id}`)).json();const d=s.distance&&s.distance.data,a=s.altitude&&s.altitude.data;
+      const r=d&&a&&a.length>10?skiCalc(d,a):{km:Math.round(j.dist/100)/10,vert:0,runs:0};
+      const ok=await (await fetch(SW+'/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:j.id,dist:j.dist,...r})})).json();if(ok&&ok.ok)any=true}catch(e){}}
+  if(any)setTimeout(()=>loadSt(false),500)};
 const loadSt=fresh=>{if(!SW)return;$('#stMsg').textContent=fresh?'Checking Strava…':'';
   fetch(SW+'/stats'+(fresh?'?fresh=1':'')).then(r=>r.json()).then(d=>{if(!d||!Array.isArray(d.people))throw 0;stData=d;try{localStorage.setItem('ski_st',JSON.stringify(d))}catch(e){}
-    $('#stMsg').textContent='Updated '+new Date(d.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderSt()})
+    $('#stMsg').textContent=(d.pending&&d.pending.length?'Working out new ski days… ':'Updated ')+new Date(d.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderSt();if(Array.isArray(d.pending)&&d.pending.length)crunch(d.pending)})
   .catch(()=>{$('#stMsg').textContent='Couldn’t reach Strava — showing last saved stats.';renderSt()})};
 if(SW){stData=load('st',null);renderSt();loadSt(false);setInterval(()=>{if(!document.hidden&&!$('#battle').hidden)loadSt(false)},300000);
   $('#stRefresh').onclick=()=>loadSt(true);

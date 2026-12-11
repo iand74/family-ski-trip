@@ -9,20 +9,23 @@
 // and a KV namespace bound with the variable name SKI.
 
 const SPORTS = ['AlpineSki', 'Snowboard'];
-const STATS_TTL = 180; // seconds between fresh Strava checks
+const STATS_TTL = 600;  // seconds between automatic Strava checks (keeps well inside Strava's limits)
+const FRESH_MIN = 60;   // a manual Refresh can't hit Strava more than once a minute
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const cors = {
       'Access-Control-Allow-Origin': new URL(env.APP_URL).origin,
-      'Access-Control-Allow-Methods': 'GET,OPTIONS',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
       'Access-Control-Allow-Headers': 'content-type',
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
       if (url.pathname === '/connect') return connect(url, env);
       if (url.pathname === '/callback') return await callback(url, env);
+      if (url.pathname === '/streams') return await streams(url, env, cors);
+      if (url.pathname === '/save' && req.method === 'POST') return json(await saveAct(await req.json(), env), cors);
       if (url.pathname === '/stats') {
         const fresh = url.searchParams.get('fresh') === '1';
         return json(await stats(env, fresh), cors);
@@ -98,70 +101,64 @@ async function token(p, env) {
 }
 
 async function stats(env, fresh) {
-  if (!fresh) {
-    const c = await env.SKI.get('stats', 'json');
-    if (c && Date.now() - c.t < STATS_TTL * 1000) return c;
-  }
+  const c = await env.SKI.get('stats', 'json');
+  if (c && Date.now() - c.t < (fresh ? FRESH_MIN : STATS_TTL) * 1000) return c;
   const since = Math.floor(Date.now() / 1000) - 45 * 86400;
+  const pending = [];
   const people = [];
   for (let p = 0; p < 4; p++) {
     const t = await token(p, env);
     if (!t) { people.push({ connected: false }); continue; }
     if (t.broken) { people.push({ connected: false, expired: true }); continue; }
-    const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${since}&per_page=60`,
+    const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${since}&per_page=40`,
       { headers: { Authorization: 'Bearer ' + t.access } });
     if (!r.ok) { people.push({ connected: true, error: r.status }); continue; }
     const acts = (await r.json()).filter(a => SPORTS.includes(a.sport_type || a.type));
     const days = {};
     for (const a of acts) {
-      const s = await activity(a, t.access, env);
+      const s = await activity(a, env);
+      if (s.pending) pending.push({ p, id: String(a.id), dist: Math.round(a.distance) });
       const d = days[s.date] || (days[s.date] = { km: 0, vert: 0, runs: 0, top: 0, n: 0 });
       d.km += s.km; d.vert += s.vert; d.runs += s.runs; d.top = Math.max(d.top, s.top); d.n++;
     }
     for (const d of Object.values(days)) { d.km = Math.round(d.km * 10) / 10; d.vert = Math.round(d.vert); d.top = Math.round(d.top); }
     people.push({ connected: true, days });
   }
-  const out = { t: Date.now(), people };
+  const out = { t: Date.now(), people, pending };
   await env.SKI.put('stats', JSON.stringify(out));
   return out;
 }
 
-// Works out downhill-only distance, vertical drop and number of runs from the
-// activity's distance + altitude streams, so chairlift rides are left out.
-async function activity(a, access, env) {
+// Downhill-only distance, vertical and runs are worked out on the family's phones
+// (it's too much number-crunching for Cloudflare's free plan), then saved here.
+async function activity(a, env) {
   const key = 'act:' + a.id + ':' + Math.round(a.distance);
-  const cached = await env.SKI.get(key, 'json');
-  if (cached) return cached;
   const base = {
     date: (a.start_date_local || a.start_date).slice(0, 10),
     top: (a.max_speed || 0) * 3.6, km: 0, vert: 0, runs: 0,
   };
-  const r = await fetch(`https://www.strava.com/api/v3/activities/${a.id}/streams?keys=distance,altitude&key_by_type=true`,
-    { headers: { Authorization: 'Bearer ' + access } });
-  if (r.ok) {
-    const s = await r.json();
-    const dist = s.distance && s.distance.data, alt = s.altitude && s.altitude.data;
-    if (dist && alt && alt.length > 10) {
-      const w = 5, sm = alt.map((_, i) => {
-        let t = 0, n = 0;
-        for (let j = Math.max(0, i - w); j <= Math.min(alt.length - 1, i + w); j++) { t += alt[j]; n++; }
-        return t / n;
-      });
-      let down = 0, vert = 0, runs = 0, going = 'up', peak = sm[0], low = sm[0];
-      for (let i = 1; i < sm.length; i++) {
-        if (sm[i] < sm[i - 1] - 0.05) down += Math.max(0, dist[i] - dist[i - 1]);
-        if (going === 'up') {
-          if (sm[i] > peak) peak = sm[i];
-          if (sm[i] < peak - 40) { going = 'down'; low = sm[i]; runs++; }
-        } else {
-          if (sm[i] < low) low = sm[i];
-          if (sm[i] > low + 30) { vert += peak - low; going = 'up'; peak = sm[i]; }
-        }
-      }
-      if (going === 'down') vert += peak - low;
-      base.km = down / 1000; base.vert = vert; base.runs = runs;
-    } else base.km = a.distance / 1000;
-  } else base.km = a.distance / 1000;
-  await env.SKI.put(key, JSON.stringify(base), { expirationTtl: 60 * 86400 });
-  return base;
+  const done = await env.SKI.get(key, 'json');
+  if (done) return { ...base, km: done.km, vert: done.vert, runs: done.runs };
+  return { ...base, pending: true };
+}
+
+// Hands a phone the distance + altitude readings (no locations) for one activity.
+async function streams(url, env, cors) {
+  const p = url.searchParams.get('p'), id = url.searchParams.get('id');
+  if (!/^[0-3]$/.test(p || '') || !/^\d{1,20}$/.test(id || '')) return json({ error: 'bad request' }, cors, 400);
+  const t = await token(p, env);
+  if (!t || t.broken) return json({ error: 'not connected' }, cors, 404);
+  const r = await fetch(`https://www.strava.com/api/v3/activities/${id}/streams?keys=distance,altitude&key_by_type=true`,
+    { headers: { Authorization: 'Bearer ' + t.access } });
+  return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', ...cors } });
+}
+
+async function saveAct(b, env) {
+  const id = String(b && b.id || ''), dist = Math.round(+b.dist);
+  const km = +b.km, vert = +b.vert, runs = +b.runs;
+  if (!/^\d{1,20}$/.test(id) || !(dist >= 0) || !(km >= 0 && km < 400) || !(vert >= 0 && vert < 40000) || !(runs >= 0 && runs < 300))
+    return { ok: false };
+  await env.SKI.put('act:' + id + ':' + dist, JSON.stringify({ km, vert, runs }), { expirationTtl: 60 * 86400 });
+  await env.SKI.delete('stats');
+  return { ok: true };
 }

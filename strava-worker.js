@@ -138,7 +138,7 @@ async function activity(a, env) {
     top: (a.max_speed || 0) * 3.6, km: 0, vert: 0, runs: 0,
   };
   const done = await env.SKI.get(key, 'json');
-  if (done) return { ...base, km: done.km, vert: done.vert, runs: done.runs };
+  if (done) return { ...base, km: done.km, vert: done.vert, runs: done.runs, pending: false };
   return { ...base, pending: true };
 }
 

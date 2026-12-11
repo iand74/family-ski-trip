@@ -130,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 43</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 44</p>
 </section>
 
 <!-- GAMES -->
@@ -811,27 +811,30 @@ function foodRender(from){const ul=$('#foodList');if(!foodItems.length){ul.inner
     <span class="acts"><button class="ghost" data-k="${k}">Show on map</button><a class="btn" href="${esc(dirLink(f.lat,f.lon))}" target="_blank" rel="noopener" style="background:#f28c28">Directions</a>${f.phone?`<a class="btn ghost" style="background:transparent;color:var(--ink);border:1px solid var(--line)" href="tel:${esc(f.phone.replace(/[^0-9+]/g,''))}">Call ${esc(f.phone)}</a>`:''}</span></li>`).join('');
   $$('#foodList button[data-k]').forEach(b=>b.onclick=()=>{const f=foodItems[+b.dataset.k];if(pm){scrollTo({top:0,behavior:'smooth'});pm.setView([f.lat,f.lon],16);setTimeout(()=>f.mk&&f.mk.openPopup(),300)}});
   foodPins();$('#foodMsg').textContent=`Closest to ${from} · found ${foodItems.length} · straight-line distances.`}
+const toItem=(e,p)=>{const t=e.tags||{},lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);if(lat==null)return null;const k=KIND[t.amenity||t.tourism];if(!k)return null;
+  const m=distM(p.lat,p.lon,+lat,+lon);return{name:String(t.name||k).slice(0,60),kind:k,cuisine:String(t.cuisine||'').replace(/[_;]/g,' ').slice(0,40),hours:String(t.opening_hours||'').slice(0,60),phone:String(t.phone||t['contact:phone']||'').slice(0,24),lat:+lat,lon:+lon,m,dtxt:m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'}};
+const mergeFood=(list)=>list.filter(Boolean).sort((a,b)=>a.m-b.m).filter((f,i,a)=>i===a.findIndex(g=>g.name.toLowerCase()===f.name.toLowerCase()&&Math.abs(g.m-f.m)<150));
 $('#foodBtn').onclick=async()=>{const msg=$('#foodMsg');msg.textContent='Finding where you are…';let p=null,from='you';
   try{p=await here()}catch(x){}
   if(!p&&pm){const c=pm.getCenter();p={lat:c.lat,lon:c.lng};from='the middle of the map (couldn’t get your location)'}
   if(!p){msg.textContent='Couldn’t get your location — check location is allowed for this app.';return}
   msg.textContent='Looking for food nearby…';
-  const q=r=>`[out:json][timeout:20];(nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub)$"]["name"](around:${r},${p.lat},${p.lon});nwr["tourism"="alpine_hut"](around:${r},${p.lat},${p.lon}););out center tags 80;`;
-  const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
   const tfetch=(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
   const why=[];
-  const get=async r=>{if(SW){try{const x=await tfetch(`${SW}/food?lat=${p.lat}&lon=${p.lon}&r=${r}`,40000);const j=await x.json();if(Array.isArray(j.elements))return j;why.push('helper: '+(j.error||x.status)+(j.tried?' ('+j.tried.join(', ')+')':''))}catch(e){why.push('helper: '+(e.name||'failed'))}}
-    for(const sv of SERVERS.slice(0,2)){try{const x=await tfetch(sv+'?data='+encodeURIComponent(q(r)),8000);if(!x.ok){why.push(new URL(sv).hostname+' '+x.status);continue}const j=await x.json();if(Array.isArray(j.elements))return j}catch(e){why.push(new URL(sv).hostname+' '+(e.name||'failed'))}}throw new Error('overpass')};
-  const viaSearch=async()=>{const d=0.045,vb=[p.lon-d*1.4,p.lat+d,p.lon+d*1.4,p.lat-d].join(',');const out=[];
-    for(const w of ['restaurant','cafe','bar','fast food','alpine hut']){try{const x=await tfetch('https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&limit=25&bounded=1&viewbox='+vb+'&q='+encodeURIComponent('['+w+']'),10000);if(!x.ok)continue;
-      (await x.json()).forEach(e=>out.push({type:'node',lat:+e.lat,lon:+e.lon,tags:{...(e.extratags||{}),name:e.name||'',[e.category==='tourism'?'tourism':'amenity']:e.type}}))}catch(e){}}
-    if(!out.length){why.push('search: nothing back');throw new Error('search')}return{elements:out.filter(e=>e.tags.name&&(KIND[e.tags.amenity]||KIND[e.tags.tourism]))}};
-  try{let d;try{d=await get(2500);if((d.elements||[]).length<5){try{d=await get(7000)}catch(e){}}}catch(e){msg.textContent='Main map server busy — trying a backup…';d=await viaSearch()}
-    foodItems=(d.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);if(lat==null)return null;
-      const m=distM(p.lat,p.lon,lat,lon);return{name:String(t.name||KIND[t.amenity||t.tourism]||'Unnamed').slice(0,60),kind:KIND[t.amenity||t.tourism]||'Food',cuisine:String(t.cuisine||'').replace(/[_;]/g,' ').slice(0,40),hours:String(t.opening_hours||'').slice(0,60),phone:String(t.phone||t['contact:phone']||'').slice(0,24),lat:+lat,lon:+lon,m,dtxt:m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'}})
-      .filter(Boolean).sort((a,b)=>a.m-b.m).filter((f,i,a)=>i===a.findIndex(g=>g.name===f.name&&Math.abs(g.m-f.m)<60));
-    save('food',{t:Date.now(),from,items:foodItems.map(({mk,...f})=>f)});foodRender(from)}
-  catch(x){const c=load('food',null);if(c&&c.items){foodItems=c.items;foodRender(c.from+' (saved '+new Date(c.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' — no signal now)')}else msg.textContent='Couldn’t reach the map data. Details for Claude: '+why.join('; ')+' · v43'}};
+  // 1) OpenStreetMap search (fast and reliable)
+  const d=0.045,vb=[p.lon-d*1.4,p.lat+d,p.lon+d*1.4,p.lat-d].join(',');let raw=[];
+  for(const w of ['restaurant','cafe','fast food','bar','alpine hut']){try{const x=await tfetch('https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&limit=40&bounded=1&viewbox='+vb+'&q='+encodeURIComponent('['+w+']'),10000);
+      if(!x.ok){why.push('search '+x.status);continue}const a=await x.json();if(Array.isArray(a))a.forEach(e=>raw.push({lat:+e.lat,lon:+e.lon,tags:{...(e.extratags||{}),name:e.name||'',[e.category==='tourism'?'tourism':'amenity']:e.type}}))}catch(e){why.push('search '+(e.name||'failed'))}}
+  foodItems=mergeFood(raw.map(e=>toItem(e,p)));
+  if(foodItems.length){save('food',{t:Date.now(),from,items:foodItems.map(({mk,...f})=>f)});foodRender(from)}
+  else{const c=load('food',null);if(c&&c.items&&why.length){foodItems=c.items;foodRender(c.from+' (saved '+new Date(c.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' — no signal now)')}
+    else if(why.length)msg.textContent='Couldn’t reach the map data — check signal and try again. (Details for Claude: '+why.join('; ')+' · v44)';else msg.textContent='Searching a bit wider…'}
+  // 2) extra places (e.g. mountain huts) from the Overpass servers via the helper, when they're working
+  if(!SW)return;
+  try{const x=await tfetch(`${SW}/food?lat=${p.lat}&lon=${p.lon}&r=${foodItems.length<5?7000:3000}`,25000);const j=JSON.parse(await x.text());
+    if(Array.isArray(j.elements)){const before=foodItems.length;foodItems=mergeFood([...foodItems.map(({mk,...f})=>f),...j.elements.map(e=>{const t=e.tags||{};return t.name?toItem(e,p):null})]);
+      if(foodItems.length>before){save('food',{t:Date.now(),from,items:foodItems.map(({mk,...f})=>f)});foodRender(from)}}}
+  catch(e){if(!foodItems.length&&!why.length)msg.textContent='Nothing listed nearby — try again from somewhere else on the mountain.'}};
 
 let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()=>{pmFor=null;pmResort()},1200)});
 /* saved photo of the official map (IndexedDB, this phone only) */

@@ -142,6 +142,10 @@ section[hidden]{display:none}
       <p id="meLine" style="font-weight:600;margin:6px 0 0"></p>
       <p class="mute">Names used in games and the points battle. Only the admin can change them.</p>
       <div class="names" id="names"></div>
+      <form id="phForm" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="font-size:19px">Mobile numbers for SOS</h3>
+        <p class="mute" style="font-size:14px;margin:4px 0 8px">Only you can edit these. They’re scrambled with the family location password, so only the family’s phones can read them. Include the country code, e.g. +44 7700 900123.</p>
+        <div class="names" id="phIn"></div>
+        <div class="row" style="margin-top:10px"><button type="submit">Save numbers</button><span class="mute" id="phMsg" style="font-size:14px" aria-live="polite"></span></div></form>
     </div>
   </div>
   <div class="card">
@@ -149,7 +153,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 34</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 35</p>
 </section>
 
 <!-- GAMES -->
@@ -382,7 +386,7 @@ $('#pinBox').onsubmit=async e=>{e.preventDefault();let h='';try{h=await sha('ski
 $('#pinBack').onclick=askMe;
 const isAdmin=()=>me===0&&adm===true;
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$('#phForm').hidden=!ad;if(ad&&typeof renderPh==='function')renderPh();$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -621,6 +625,7 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/phones').on('value',s=>{phRaw=s.val();if(typeof readPh==='function')readPh()});
   r.child('challenge/sos').on('value',s=>{sosList=s.val()||{};if(typeof showSos==='function')showSos()});
   r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
@@ -742,6 +747,15 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
 $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});
 setInterval(()=>{if(!document.hidden)wxLoad()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()});
+/* family mobile numbers (encrypted with the family password) */
+var phones=load('phones',{}),phRaw=null;
+const intl=n=>{let d=String(n||'').replace(/[^0-9+]/g,'');if(d.startsWith('00'))d='+'+d.slice(2);if(d.startsWith('0'))d='+44'+d.slice(1);return d.length>6?d:''};
+function renderPh(){$('#phIn').innerHTML=fam.map((n,i)=>`<label style="display:grid;gap:4px;font-size:14px">${esc(n)}<input type="tel" data-i="${i}" value="${esc((phones||{})[i]||'')}" placeholder="+44 7…" autocomplete="off"></label>`).join('')}
+async function readPh(){if(!phRaw)return;const p=await dec(phRaw);if(p&&typeof p==='object'){phones={};for(const k in p)if(/^[0-3]$/.test(k))phones[k]=String(p[k]).slice(0,24);save('phones',phones);if(!$('#phForm').hidden&&!$('#phForm').contains(document.activeElement))renderPh()}}
+$('#phForm').onsubmit=async e=>{e.preventDefault();if(!isAdmin())return;if(!load('famPass','')){$('#phMsg').textContent='Set the family location password first (Slopes tab → Where is everyone).';return}
+  const o={};$$('#phIn input').forEach(x=>{const v=intl(x.value);if(v)o[x.dataset.i]=v});phones=o;save('phones',o);renderPh();
+  const e2=await enc(o);const r=fbRef();if(r&&e2)r.child('challenge/phones').set(e2).then(()=>{$('#phMsg').textContent='Saved for everyone ✓'}).catch(()=>{$('#phMsg').textContent='Saved here — couldn’t reach the other phones.'});else $('#phMsg').textContent='Saved on this phone only.'};
+
 /* SOS: share location through the phone's own messaging + raise an in-app alert on family phones */
 var sosList={},sosMine=null,sosTimer=null;
 const mapsLink=p=>'https://maps.google.com/?q='+p.lat+','+p.lon;
@@ -756,10 +770,14 @@ $('#sosSend').onclick=async()=>{const out=$('#sosOut');out.innerHTML='<p class="
   let p=null;try{p=await here()}catch(x){}
   const txt=sosText(p),u=encodeURIComponent(txt);
   out.innerHTML=`<p style="font-weight:600;margin:10px 0 0">${p?'Got your location. Now send it:':'Couldn’t get your location — send a message anyway:'}</p>
-    ${navigator.share?'<button id="sosShare" style="background:var(--green)">Send with WhatsApp / Messages…</button>':''}
-    <a class="btn" style="background:#1d9a5b" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">Open WhatsApp</a>
-    <a class="btn" style="background:var(--blue)" href="sms:?&body=${u}">Open text message</a>
-    <p class="mute" style="font-size:14px;margin:8px 0 0">Pick your family chat or add the family as recipients, then press send.</p>
+    ${(()=>{const others=fam.map((n,i)=>({n,i,p:phones[i]})).filter(x=>x.p&&x.i!==me);if(!others.length)return '';
+      const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),nums=others.map(x=>x.p);
+      const sms=ios?'sms:/open?addresses='+nums.join(',')+'&body='+u:'sms:'+nums.join(',')+'?body='+u;
+      return `<a class="btn" style="background:var(--blue)" href="${esc(sms)}">Text everyone (${others.length})</a>`+others.map(x=>`<a class="btn" style="background:#1d9a5b" href="https://wa.me/${x.p.replace(/[^0-9]/g,'')}?text=${u}" target="_blank" rel="noopener">WhatsApp ${esc(x.n)}</a>`).join('')})()}
+    ${navigator.share?'<button id="sosShare" style="background:var(--deep)">Share another way…</button>':''}
+    <a class="btn" style="background:#147a46" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">WhatsApp – choose the family group</a>
+    ${Object.keys(phones).length?'':`<a class="btn" style="background:var(--blue)" href="sms:?&body=${u}">Open text message</a>`}
+    <p class="mute" style="font-size:14px;margin:8px 0 0">Each button opens your messages with the SOS already written — just press send.</p>
     <p class="mute" id="sosAppMsg" style="font-size:14px;margin:6px 0 0"></p>
     <button class="ghost" id="sosCancel">Cancel my SOS alert</button>`;
   if($('#sosShare'))$('#sosShare').onclick=()=>navigator.share({text:txt}).catch(()=>{});
@@ -788,7 +806,7 @@ const fbRef=()=>typeof ref!=='undefined'?ref:null;
 const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
 $('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
-$('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
+$('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;$('#famPass').value='';readLocs();readPh();renderMeet();if($('#shareLoc').checked)sendLoc()};
 async function sendLoc(){const r=fbRef();if(!r||me===null)return;if(!load('famPass','')){needPass();return}
   try{const p=await here();const e=await enc(p);if(e)await r.child('challenge/loc/'+me).set({...e,t:Date.now()})}catch(x){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Couldn’t get your location — check location is allowed for this app.</p>')}}
 async function readLocs(){locs={};const keyed=!!load('famPass','');

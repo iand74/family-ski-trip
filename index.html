@@ -66,6 +66,9 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
     <div class="pass"><b id="cd">–</b><span id="cdl">Set your departure date<br>in Trip</span></div>
   </div>
 </header>
+<style>.meetBar{position:sticky;top:0;z-index:4;background:var(--gold);color:#1b1300;padding:10px max(5vw,16px);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-weight:600;box-shadow:0 2px 10px #0003}
+.meetBar b{font:800 20px "Barlow Condensed",sans-serif}.meetBar button{min-height:36px;padding:4px 12px;background:#1b1300;color:#fff;font-size:14px}</style>
+<div class="meetBar" id="meetBar" hidden><b id="meetWhen"></b><span id="meetWhere"></span><button id="meetGo" hidden>Show on map</button></div>
 
 <style>
 nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
@@ -218,6 +221,23 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <p class="mute" id="wxMsg" style="margin:6px 0 0">Enter your resort on the Trip tab to see its forecast.</p>
     <div id="wxNow"></div><div class="scroll"><div class="wxd" id="wxDays"></div></div>
     <p class="mute" style="font-size:13px;margin:10px 0 0">Forecast from Open-Meteo, updated every 3 hours from 7am to 5pm. “Up the mountain” is estimated for 1,000 m above the village. New snow in blue; the busiest snow day is highlighted. Always check the resort’s own snow report and avalanche bulletin.</p></div>
+  <style>.fam{display:grid;gap:6px;margin-top:10px}.fam div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+  .tog{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}.tog input{width:24px;height:24px;min-height:0;accent-color:var(--green)}
+  .who-pin{background:var(--red);color:#fff;border:2px solid #fff;border-radius:14px;padding:2px 8px;font:700 13px Barlow,sans-serif;white-space:nowrap;box-shadow:0 2px 6px #0006;transform:translate(-50%,-50%);display:inline-block}
+  .who-pin.meet{background:var(--gold);color:#1b1300}</style>
+  <div class="card" id="meetCard"><h3>Meet-up point</h3>
+    <p class="mute" id="meetInfo" style="margin:6px 0 0">No meet-up set.</p>
+    <form id="meetForm" hidden style="margin-top:12px"><div class="row"><input id="meetPlace" placeholder="Where, e.g. bottom of the Funitel" maxlength="80" style="flex:1 1 220px"><input id="meetTime" type="time" required></div>
+      <label class="tog" style="margin-top:10px"><input type="checkbox" id="meetPin"> Drop a pin where I’m standing now</label>
+      <div class="row" style="margin-top:10px"><button type="submit">Set meet-up for everyone</button><button type="button" class="ghost" id="meetClear">Clear</button></div>
+      <p class="mute" id="meetMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></form></div>
+  <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
+    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
+    <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
+    <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
+      <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone. Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
+      <div class="row"><input id="famPass" type="password" autocomplete="off" autocapitalize="off" style="flex:1"><button type="submit">Save</button></div></form>
+    <div class="fam" id="famList"></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><button class="ghost" id="pmMe">Show where I am</button></div>
     <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
     <div id="pmap" hidden></div>
@@ -288,7 +308,7 @@ $('#pinBox').onsubmit=async e=>{e.preventDefault();let h='';try{h=await sha('ski
 $('#pinBack').onclick=askMe;
 const isAdmin=()=>me===0&&adm===true;
 const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -438,6 +458,8 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
+  r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
   r.child('challenge/statsBase').on('value',s=>{const v=s.val();stBase=v&&typeof v.at==='string'?v:null;save('stBase',stBase);if(typeof renderSt==='function'&&SW)renderSt()});
   r.child('challenge/c').on('value',s=>{const c=s.val();if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
   r.child('challenge/mapT').on('value',s=>{const t=+s.val()||0;if(!t||t===load('mapT',0))return;r.child('challenge/map').get().then(m=>gotMap(t,m.val())).catch(()=>{})});
@@ -512,7 +534,7 @@ function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.
     if(!pm){pm=L.map('pmap',{zoomControl:true});
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(pm);
       L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(pm)}
-    pm.setView([c[0],c[1]],13);setTimeout(()=>pm.invalidateSize(),50)};
+    pm.setView([c[0],c[1]],13);setTimeout(()=>{pm.invalidateSize();if(typeof drawPins==='function')drawPins()},50)};
   if(cache[name.toLowerCase()])return go(cache[name.toLowerCase()]);
   $('#pmMsg').textContent='Finding '+name+'…';
   fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(name)).then(r=>r.json()).then(a=>{
@@ -552,6 +574,55 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
 $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});
 setInterval(()=>{if(!document.hidden)wxLoad()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()});
+/* meet-up point + where is everyone (locations encrypted with the family password) */
+var meet=null,locRaw={},locs={},famKey=null,meetPinLL=null,pinLayer=null;
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'};
+async function getKey(){if(famKey)return famKey;const p=load('famPass','');if(!p)return null;
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+  famKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('ski-loc:'+(window.SKI_FAMILY_CODE||'')),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);return famKey}
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function enc(o){const k=await getKey();if(!k)return null;const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o))))}}
+async function dec(e){const k=await getKey();if(!k||!e||!e.iv)return null;try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},k,unb64(e.ct))))}catch(x){return false}}
+const fbRef=()=>typeof ref!=='undefined'?ref:null;
+const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
+function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
+$('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
+async function sendLoc(){const r=fbRef();if(!r||me===null)return;if(!load('famPass','')){needPass();return}
+  try{const p=await here();const e=await enc(p);if(e)await r.child('challenge/loc/'+me).set({...e,t:Date.now()})}catch(x){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Couldn’t get your location — check location is allowed for this app.</p>')}}
+async function readLocs(){locs={};const keyed=!!load('famPass','');
+  for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>6*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
+  $('#famList').innerHTML=fam.map((n,i)=>{const l=locs[i];return `<div><span>${esc(n)}${i===me?' (you)':''}</span><span class="mute">${!l?'not sharing':l.p===false?'wrong password':!l.p?'enter password to see':esc(ago(l.t))}</span></div>`}).join('');
+  drawPins()}
+function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLayer=L.layerGroup().addTo(pm);
+  Object.entries(locs).forEach(([i,l])=>{if(!l.p)return;L.marker([l.p.lat,l.p.lon],{icon:L.divIcon({className:'',html:`<span class="who-pin">${esc(fam[i])} · ${esc(ago(l.t))}</span>`,iconSize:[0,0]})}).addTo(pinLayer)});
+  if(meetPinLL)L.marker(meetPinLL,{icon:L.divIcon({className:'',html:'<span class="who-pin meet">Meet here</span>',iconSize:[0,0]})}).addTo(pinLayer)}
+function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
+  if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[40,40],maxZoom:16})}
+$('#shareLoc').checked=!!load('shareLoc',false);
+$('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
+$('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
+  if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
+  document.getElementById('pmap').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(fitAll,400)};
+setInterval(()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc();if(!document.hidden){readLocs();renderMeet()}},30*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc()});
+setTimeout(()=>{if($('#shareLoc').checked)sendLoc()},4000);
+async function renderMeet(){const m=meet&&typeof meet.place==='string'&&+meet.at?meet:null;
+  if(!m||Date.now()>m.at+30*60000){$('#meetBar').hidden=true;$('#meetInfo').textContent='No meet-up set.';meetPinLL=null;drawPins();return}
+  const tm=new Date(m.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),mins=Math.round((m.at-Date.now())/60000);
+  const when=mins>0?(mins>=60?`in ${Math.floor(mins/60)} h ${mins%60} min`:`in ${mins} min`):'now';
+  $('#meetWhen').textContent='Meet at '+tm+' · '+when;$('#meetWhere').textContent=m.place;$('#meetBar').hidden=false;
+  $('#meetInfo').textContent=`${m.place} at ${tm} (${when}).`;
+  meetPinLL=null;if(m.pin){const p=await dec(m.pin);if(p&&p.lat)meetPinLL=[p.lat,p.lon]}
+  $('#meetGo').hidden=!meetPinLL;drawPins()}
+$('#meetGo').onclick=()=>{show('slopes');setTimeout(()=>{if(pm&&meetPinLL){document.getElementById('pmap').scrollIntoView({block:'center'});pm.setView(meetPinLL,16)}},300)};
+setInterval(()=>{if(!document.hidden&&meet)renderMeet()},30000);
+$('#meetForm').onsubmit=async e=>{e.preventDefault();if(!isAdmin())return;const r=fbRef();const place=$('#meetPlace').value.trim()||'Meet-up';const [h,mi]=$('#meetTime').value.split(':').map(Number);
+  const d=new Date();d.setHours(h,mi,0,0);if(d.getTime()<Date.now()-5*60000)d.setDate(d.getDate()+1);
+  let pin=null;if($('#meetPin').checked){if(!load('famPass','')){needPass();$('#meetMsg').textContent='Set the family password first (it scrambles the pin).';return}
+    try{pin=await enc(await here())}catch(x){$('#meetMsg').textContent='Couldn’t get your location for the pin.';return}}
+  const m={place:place.slice(0,80),at:d.getTime(),pin};meet=m;renderMeet();
+  if(r)r.child('challenge/meet').set(m).then(()=>{$('#meetMsg').textContent='Sent to everyone ✓'}).catch(()=>{$('#meetMsg').textContent='Couldn’t send — check signal.'});else $('#meetMsg').textContent='Set on this phone only (no connection).'};
+$('#meetClear').onclick=()=>{const r=fbRef();meet=null;renderMeet();if(r)r.child('challenge/meet').remove();$('#meetMsg').textContent='Cleared.'};
 let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()=>{pmFor=null;pmResort()},1200)});
 /* saved photo of the official map (IndexedDB, this phone only) */
 const idb=(mode,fn)=>new Promise((ok,no)=>{try{const o=indexedDB.open('skimap',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');

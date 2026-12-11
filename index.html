@@ -217,7 +217,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <div class="seg" role="group" id="wxSeg"><button data-h="0" aria-pressed="true">Village</button><button data-h="1000" aria-pressed="false">Up the mountain</button></div></div>
     <p class="mute" id="wxMsg" style="margin:6px 0 0">Enter your resort on the Trip tab to see its forecast.</p>
     <div id="wxNow"></div><div class="scroll"><div class="wxd" id="wxDays"></div></div>
-    <p class="mute" style="font-size:13px;margin:10px 0 0">Forecast from Open-Meteo. “Up the mountain” is estimated for 1,000 m above the village. New snow in blue; the busiest snow day is highlighted. Always check the resort’s own snow report and avalanche bulletin.</p></div>
+    <p class="mute" style="font-size:13px;margin:10px 0 0">Forecast from Open-Meteo, updated every 3 hours from 7am to 5pm. “Up the mountain” is estimated for 1,000 m above the village. New snow in blue; the busiest snow day is highlighted. Always check the resort’s own snow report and avalanche bulletin.</p></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><button class="ghost" id="pmMe">Show where I am</button></div>
     <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
     <div id="pmap" hidden></div>
@@ -539,7 +539,8 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
   if(!name){$('#wxNow').innerHTML='';$('#wxDays').innerHTML='';$('#wxMsg').textContent='Enter your resort on the Trip tab to see its forecast.';return}
   const key=name.toLowerCase()+'|'+wxUp,saved=load('wx',{});
   if(saved[key])wxRender(saved[key]);
-  if(!force&&saved[key]&&Date.now()-saved[key].fetched<30*60000&&wxFor===key)return;
+  const h=new Date().getHours(),day=h>=7&&h<17;
+  if(!force&&saved[key]&&(!day||Date.now()-saved[key].fetched<3*3600000)){wxFor=key;return}
   if(wxBusy)return;wxBusy=true;wxFor=key;if(!saved[key])$('#wxMsg').textContent='Getting the forecast…';
   geo(name).then(c=>{const base='https://api.open-meteo.com/v1/forecast?latitude='+c[0]+'&longitude='+c[1]+'&timezone=auto&forecast_days=7&wind_speed_unit=kmh'
       +'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,snowfall&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max&hourly=freezing_level_height';
@@ -549,6 +550,8 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
   .catch(e=>{$('#wxMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country.':(saved[key]?'No signal — showing the forecast saved at '+new Date(saved[key].fetched).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.':'No signal — the forecast needs a connection.')})
   .finally(()=>{wxBusy=false})}
 $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});
+setInterval(()=>{if(!document.hidden)wxLoad()},10*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()});
 let resT;res.addEventListener('input',()=>{clearTimeout(resT);resT=setTimeout(()=>{pmFor=null;pmResort()},1200)});
 /* saved photo of the official map (IndexedDB, this phone only) */
 const idb=(mode,fn)=>new Promise((ok,no)=>{try{const o=indexedDB.open('skimap',1);o.onupgradeneeded=()=>o.result.createObjectStore('m');

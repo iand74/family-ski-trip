@@ -83,6 +83,28 @@ nav.tabs button[aria-selected=true]::before{content:'';position:absolute;top:0;l
 nav.tabs i{width:14px;height:14px;display:block;border-radius:3px}
 section[hidden]{display:none}
 </style>
+<style>.sosBtn{position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:6;width:62px;height:62px;border-radius:50%;background:var(--red);color:#fff;font:800 20px "Barlow Condensed",sans-serif;box-shadow:0 4px 14px #0006;border:3px solid #fff;padding:0}
+.sosSheet{position:fixed;inset:0;z-index:30;background:#000c;display:flex;align-items:center;justify-content:center;padding:14px}
+.sosSheet>div{background:var(--card);width:min(100%,460px);max-height:94%;overflow:auto;border-radius:20px;padding:20px 18px}
+.sosSheet a.btn,.sosSheet button{display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;text-decoration:none;font-size:18px;min-height:54px}
+.sosAlert>div{border:4px solid var(--red)}.sosAlert h3{color:var(--red);font-size:30px}</style>
+<button class="sosBtn" id="sosBtn" aria-label="SOS – get help">SOS</button>
+<div class="sosSheet" id="sosSheet" hidden><div>
+  <h3 style="color:var(--red);font-size:28px">SOS</h3>
+  <p style="margin:6px 0 0;font-weight:600">If someone is hurt or in danger, call 112 first.</p>
+  <a class="btn" href="tel:112" style="background:var(--red)">Call 112 (emergency)</a>
+  <a class="btn" id="sosRescue" href="#" hidden style="background:#8a1020"></a>
+  <p class="mute" style="font-size:14px;margin:6px 0 0">112 works from any mobile in Europe. If calling doesn’t work, dial it yourself: 112.</p>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0 6px">
+  <p style="margin:0;font-weight:600">Tell the family where you are</p>
+  <button id="sosSend" style="background:var(--deep)">Send my location to the family</button>
+  <div id="sosOut"></div>
+  <button class="ghost" id="sosClose">Close</button></div></div>
+<div class="sosSheet sosAlert" id="sosAlert" hidden><div>
+  <h3>SOS</h3><p id="sosAlertTxt" style="font-size:19px;font-weight:600;margin:8px 0 0"></p>
+  <div id="sosAlertLinks"></div>
+  <a class="btn" href="tel:112" style="background:var(--red)">Call 112 (emergency)</a>
+  <button class="ghost" id="sosSeen">I’ve seen it</button></div></div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-t="trip"><i style="background:var(--green)"></i>Trip</button>
   <button role="tab" data-t="games"><i style="background:var(--blue);border-radius:50%"></i>Games</button>
@@ -127,7 +149,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 33</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 34</p>
 </section>
 
 <!-- GAMES -->
@@ -484,7 +506,7 @@ renderHs();
     cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+46);cx.textAlign='left'}}
  function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
   else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}
- function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
+ function end(why){$('#sosBtn').hidden=false;st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
  function loop(ts){if(st!=='run')return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
   objs.forEach(o=>o.y-=spd*dt);nextY-=spd*dt;if(nextY<=0){spawn();nextY=Math.max(90,150-score*1.5)}
   const sy=H*0.25;for(const o of objs){if(o.t==='tree'){if(Math.hypot(o.x-x,o.y-sy)<14)return end('Hit a tree')}
@@ -492,7 +514,7 @@ renderHs();
       if(!o.done&&o.y<sy){o.done=true;if(Math.abs(x-o.x)<o.g/2)score++;else if(++miss>=3)return end('Missed 3 gates')}}}
   objs=objs.filter(o=>o.y>-40);draw();requestAnimationFrame(loop)}
  document.addEventListener('gesturestart',e=>{if(st==='run')e.preventDefault()},{passive:false});
- const start=()=>{st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
+ const start=()=>{$('#sosBtn').hidden=true;st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
  const steerAt=e=>{const r=cv.getBoundingClientRect();steer=(e.clientX-r.left)<r.width/2?-1:1};
  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  cv.addEventListener('pointerdown',e=>{e.preventDefault();if(st!=='run'){start();return}cv.setPointerCapture(e.pointerId);steerAt(e)});
@@ -501,7 +523,7 @@ renderHs();
  document.addEventListener('keydown',e=>{if($('#g-slalom').hidden||$('#games').hidden)return;if(e.key==='ArrowLeft'){steer=-1;e.preventDefault()}else if(e.key==='ArrowRight'){steer=1;e.preventDefault()}else if(e.key===' '&&st!=='run'){start();e.preventDefault()}});
  document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')steer=0});
  new ResizeObserver(()=>{if(!$('#g-slalom').hidden)size()}).observe(cv);
- const halt=()=>{if(st==='run'){st='over';msg='Game ended\n'+score+' gate'+(score===1?'':'s');saveHs('slalom',score,(a,b)=>a>b);draw()}};
+ const halt=()=>{$('#sosBtn').hidden=false;if(st==='run'){st='over';msg='Game ended\n'+score+' gate'+(score===1?'':'s');saveHs('slalom',score,(a,b)=>a>b);draw()}};
  $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else halt()}));
  $('#slStop').onclick=halt;document.addEventListener('gameleave',halt);
  $$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
@@ -599,6 +621,7 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/sos').on('value',s=>{sosList=s.val()||{};if(typeof showSos==='function')showSos()});
   r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
@@ -719,6 +742,39 @@ function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=nam
 $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});
 setInterval(()=>{if(!document.hidden)wxLoad()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()});
+/* SOS: share location through the phone's own messaging + raise an in-app alert on family phones */
+var sosList={},sosMine=null,sosTimer=null;
+const mapsLink=p=>'https://maps.google.com/?q='+p.lat+','+p.lon;
+const sosText=p=>`SOS – ${me!==null?fam[me]:'Someone'} needs help.`+(p?` Location: ${mapsLink(p)} (accurate to about ${p.acc} m) at ${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.`:' (Location not available.)')+(meet&&meet.place?` Last meet-up point: ${meet.place}.`:'')+' If serious, call 112.';
+function openSos(){const n=String(load('rescue','')||'').trim();const a=$('#sosRescue');
+  if(n){a.hidden=false;a.href='tel:'+n.replace(/[^0-9+]/g,'');a.textContent='Call piste rescue '+n}else a.hidden=true;
+  $('#sosOut').innerHTML='';$('#sosSheet').hidden=false}
+$('#sosBtn').onclick=openSos;$('#sosClose').onclick=()=>{$('#sosSheet').hidden=true};
+async function sosPush(p){const r=fbRef();if(!r||me===null)return false;const e=p&&load('famPass','')?await enc(p):null;
+  await r.child('challenge/sos/'+me).set({t:Date.now(),loc:e||null});return true}
+$('#sosSend').onclick=async()=>{const out=$('#sosOut');out.innerHTML='<p class="mute">Getting your location…</p>';
+  let p=null;try{p=await here()}catch(x){}
+  const txt=sosText(p),u=encodeURIComponent(txt);
+  out.innerHTML=`<p style="font-weight:600;margin:10px 0 0">${p?'Got your location. Now send it:':'Couldn’t get your location — send a message anyway:'}</p>
+    ${navigator.share?'<button id="sosShare" style="background:var(--green)">Send with WhatsApp / Messages…</button>':''}
+    <a class="btn" style="background:#1d9a5b" href="https://wa.me/?text=${u}" target="_blank" rel="noopener">Open WhatsApp</a>
+    <a class="btn" style="background:var(--blue)" href="sms:?&body=${u}">Open text message</a>
+    <p class="mute" style="font-size:14px;margin:8px 0 0">Pick your family chat or add the family as recipients, then press send.</p>
+    <p class="mute" id="sosAppMsg" style="font-size:14px;margin:6px 0 0"></p>
+    <button class="ghost" id="sosCancel">Cancel my SOS alert</button>`;
+  if($('#sosShare'))$('#sosShare').onclick=()=>navigator.share({text:txt}).catch(()=>{});
+  $('#sosCancel').onclick=()=>{const r=fbRef();if(r&&me!==null)r.child('challenge/sos/'+me).remove();clearInterval(sosTimer);sosMine=null;$('#sosAppMsg').textContent='SOS alert cancelled in the app.'};
+  try{const ok=await sosPush(p);sosMine=ok?Date.now():null;$('#sosAppMsg').textContent=ok?'Also showing a red alert on family phones that have the app open'+(p&&!load('famPass','')?' (without your location — set the family password on the Slopes tab so the app can include it).':'.'):(me===null?'Pick whose phone this is (Trip tab) so the app can alert the family too.':'No connection to the family app — the message is the way to reach them.');
+    clearInterval(sosTimer);if(ok)sosTimer=setInterval(async()=>{if(!sosMine||Date.now()-sosMine>2*3600000)return clearInterval(sosTimer);try{await sosPush(await here())}catch(x){}},60000)}catch(x){$('#sosAppMsg').textContent='Couldn’t alert the app — send the message.'}};
+async function showSos(){const seen=load('sosSeen',{});const live=Object.entries(sosList||{}).filter(([i,v])=>/^[0-3]$/.test(i)&&+i!==me&&v&&Date.now()-(+v.t||0)<2*3600000&&(+seen[i]||0)<+v.t);
+  if(!live.length){$('#sosAlert').hidden=true;return}
+  const [i,v]=live.sort((a,b)=>b[1].t-a[1].t)[0];const p=v.loc?await dec(v.loc):null;
+  $('#sosAlertTxt').textContent=`${fam[i]} has sent an SOS (${ago(+v.t)}).`+(p?'':' Their location isn’t in the app — check your messages.');
+  $('#sosAlertLinks').innerHTML=p?`<a class="btn" style="background:var(--deep)" href="${mapsLink(p)}" target="_blank" rel="noopener">Open ${esc(fam[i])}’s location in Maps</a><button id="sosOnMap" style="background:var(--blue)">Show on the piste map</button>`:'';
+  if(p&&$('#sosOnMap'))$('#sosOnMap').onclick=()=>{$('#sosAlert').hidden=true;show('slopes');setTimeout(()=>{if(pm){document.getElementById('pmap').scrollIntoView({block:'center'});pm.setView([p.lat,p.lon],16);L.popup().setLatLng([p.lat,p.lon]).setContent('SOS: '+esc(fam[i])).openOn(pm)}},400)};
+  $('#sosSeen').onclick=()=>{const s2=load('sosSeen',{});s2[i]=+v.t;save('sosSeen',s2);showSos()};
+  $('#sosAlert').hidden=false;try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(x){}}
+
 /* meet-up point + where is everyone (locations encrypted with the family password) */
 var meet=null,locRaw={},locs={},famKey=null,meetPinLL=null,pinLayer=null;
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'};

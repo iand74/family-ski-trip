@@ -130,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 45</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 46</p>
 </section>
 
 <!-- GAMES -->
@@ -172,7 +172,8 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
-  <style>#slc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
+  <style>#g-slalom,#g-ava,#g-char,#g-snow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #slc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
   .kb button:disabled{opacity:.35}.kb button.hit:disabled{opacity:1}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
@@ -507,7 +508,8 @@ renderHs();
       if(!o.done&&o.y<sy){o.done=true;if(Math.abs(x-o.x)<o.g/2)score++;else if(++miss>=3)return end('Missed 3 gates')}}}
   objs=objs.filter(o=>o.y>-40);draw();requestAnimationFrame(loop)}
  document.addEventListener('gesturestart',e=>{if(st==='run')e.preventDefault()},{passive:false});
- const start=()=>{keys.clear();order.length=0;ptr=0;st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
+ document.addEventListener('selectstart',e=>{if(st==='run'||e.target.closest&&e.target.closest('#g-slalom'))e.preventDefault()});
+ const start=()=>{try{getSelection().removeAllRanges()}catch(x){}keys.clear();order.length=0;ptr=0;st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
  // steering: touch/mouse and keyboard tracked separately so one can't cancel the other
  let ptr=0;const keys=new Set(),order=[];
  const LEFT=['arrowleft','a','l'],RIGHT=['arrowright','d','r'];

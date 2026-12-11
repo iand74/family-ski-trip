@@ -130,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 40</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 41</p>
 </section>
 
 <!-- GAMES -->
@@ -316,7 +316,8 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
 <section id="map" class="band" hidden>
   <h2>Family map</h2>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 id="pmTitle">Piste map</h3><div class="row" style="gap:8px"><button id="mapAll" style="min-height:40px;padding:6px 14px">Everyone</button><button class="ghost" id="pmMe" style="min-height:40px;padding:6px 14px">Me</button></div></div>
-    <p class="mute" id="pmMsg" style="margin:6px 0 0">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
+    <p id="mapStat" style="margin:8px 0 0;font-weight:600" aria-live="polite"></p>
+    <p class="mute" id="pmMsg" style="margin:4px 0 0;font-size:14px">Enter your resort on the Trip tab and its runs and lifts appear here.</p>
     <div id="pmap" hidden></div>
     <div class="key" id="pmKey" hidden><span><i style="background:#1d9a5b"></i>Green</span><span><i style="background:#1f6fd1"></i>Blue</span><span><i style="background:#d7263d"></i>Red</span><span><i style="background:#111"></i>Black</span><span><i style="background:#e08a00"></i>Freeride</span><span><i style="background:#555;height:2px"></i>Lifts</span></div>
     <p class="mute" style="font-size:13px;margin:8px 0 0">Live map from community piste data (OpenSnowMap, © OpenStreetMap contributors) — needs signal, and may differ from the resort’s own map. Always follow the resort’s signs and closures.</p>
@@ -694,10 +695,18 @@ function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.
     pm.setView([c[0],c[1]],13);setTimeout(()=>{pm.invalidateSize();if(typeof drawPins==='function')drawPins();if(typeof foodPins==='function'&&foodItems.length)foodPins()},50)};
   $('#pmMsg').textContent='Finding '+name+'…';
   geo(name).then(go).catch(e=>{$('#pmap').hidden=true;$('#pmMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.':'No signal — the live map needs a connection. Your saved photo below still works.'})}
-$('#pmMe').onclick=()=>{if(!navigator.geolocation||!pm){$('#pmMsg').textContent=pm?'Location isn’t available on this phone.':'Enter your resort first.';return}
-  navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
-    if(pmMeM)pmMeM.setLatLng(ll);else pmMeM=L.circleMarker(ll,{radius:9,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(pm).bindPopup('You are here');
-    pm.setView(ll,15)},()=>{$('#pmMsg').textContent='Couldn’t get your location — check location is allowed for this app.'},{enableHighAccuracy:true,timeout:15000})};
+const mapMode=m=>{$('#mapAll').classList.toggle('ghost',m!=='all');$('#pmMe').classList.toggle('ghost',m!=='me')};
+const mapStat=t=>{$('#mapStat').textContent=t};
+const pos=o=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(ok,no,o)});
+const putMe=(lat,lon,acc,label)=>{const ll=[lat,lon];if(pmMeM)pmMeM.setLatLng(ll);else pmMeM=L.circleMarker(ll,{radius:10,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(pm);
+  pmMeM.bindPopup(label);pm.setView(ll,16);pmMeM.openPopup()};
+$('#pmMe').onclick=async()=>{mapMode('me');if(!pm){mapStat('The map appears once Ian has entered the resort on the Trip tab.');return}
+  mapStat('Finding you…');
+  try{const p=await pos({enableHighAccuracy:false,maximumAge:300000,timeout:8000});putMe(p.coords.latitude,p.coords.longitude,p.coords.accuracy,'You are here');mapStat('You are here (blue dot), accurate to about '+Math.round(p.coords.accuracy)+' m.');
+    pos({enableHighAccuracy:true,maximumAge:0,timeout:20000}).then(q=>{if($('#pmMe').classList.contains('ghost'))return;putMe(q.coords.latitude,q.coords.longitude,q.coords.accuracy,'You are here');mapStat('You are here (blue dot), accurate to about '+Math.round(q.coords.accuracy)+' m.')}).catch(()=>{})}
+  catch(e){const mine=me!==null&&locs[me]&&locs[me].p;
+    if(mine){putMe(mine.lat,mine.lon,0,'Your last shared spot');mapStat('Couldn’t get a fresh location — showing your last shared spot ('+ago(locs[me].t)+').')}
+    else mapStat(e&&e.code===1?'Location is switched off for this app. iPhone: Settings → Privacy & Security → Location Services → Safari Websites → While Using. Then try again.':'Couldn’t get your location (no GPS signal yet?) — try again in a moment, ideally outside.')}};
 /* weather forecast (Open-Meteo, no key needed) */
 var wxUp=1000,wxFor='',wxBusy=false;
 function geo(name){const cache=load('geo2',{}),k=name.toLowerCase();if(cache[k])return Promise.resolve(cache[k]);
@@ -760,8 +769,11 @@ function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLa
 function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
   if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[50,50],maxZoom:16})}
 $('#shareLoc').checked=!!load('shareLoc',false);
-async function mapOpened(){scrollTo(0,0);if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
-$('#mapAll').onclick=async()=>{if(!load('famPass','')){needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll()};
+async function mapOpened(){scrollTo(0,0);mapMode('all');if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
+$('#mapAll').onclick=async()=>{mapMode('all');if(!pm){mapStat('The map appears once Ian has entered the resort on the Trip tab.');return}
+  if(!load('famPass','')){mapStat('Set the family password below to see everyone.');needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}
+  mapStat('Updating everyone…');if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll();
+  const n=Object.values(locs).filter(l=>l.p).length;mapStat(n?`Showing ${n} of the family. Tags show how long ago each was updated.`:'No one is sharing their location yet — tick “Share my location” below on each phone.')};
 $('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}

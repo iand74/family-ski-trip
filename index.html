@@ -126,7 +126,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 28</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 29</p>
 </section>
 
 <!-- GAMES -->
@@ -147,7 +147,7 @@ section[hidden]{display:none}
   <h2>Games for the journey</h2>
   <p class="mute">Pass the phone round. Quiz points can go straight onto the family battle board.</p>
   <div class="seg" role="group" id="gseg">
-    <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button>
+    <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
   </div>
   <div class="card" id="g-quiz"></div>
   <div class="card" id="g-wyr" hidden>
@@ -164,6 +164,42 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
+  <style>#slc{width:100%;height:min(62vh,520px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
+  .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+  .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .kb button:disabled{opacity:.35}.kb button.hit{background:var(--green);color:#fff;border-color:var(--green)}
+  .word{font:800 clamp(30px,8vw,44px) "Barlow Condensed",sans-serif;letter-spacing:.18em;text-align:center;margin-top:8px;overflow-wrap:anywhere}
+  .bigcard{background:var(--deep);color:#fff;border-radius:16px;padding:28px 18px;text-align:center;font:800 clamp(28px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;margin-top:12px;min-height:140px;display:flex;align-items:center;justify-content:center}
+  .timer{font:800 44px "Barlow Condensed",sans-serif;color:var(--red);text-align:center}
+  #avaPad{margin-top:12px;border-radius:16px;min-height:230px;display:flex;align-items:center;justify-content:center;text-align:center;font:800 clamp(26px,7vw,40px)/1.1 "Barlow Condensed",sans-serif;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;padding:16px}</style>
+  <div class="card" id="g-slalom" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Slalom dash</h3><span class="mute" id="slMe"></span></div>
+    <p class="mute" style="margin:4px 0 0">Hold the left or right side of the slope to steer (or use the arrow keys). Ski between the gate poles, dodge the trees. Miss 3 gates or hit anything and it’s over.</p>
+    <canvas id="slc" aria-label="Slalom dash game"></canvas>
+    <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
+  <div class="card" id="g-snow" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Melting snowman</h3><button class="ghost" id="snNew">New word</button></div>
+    <p class="mute" style="margin:4px 0 0" id="snHint"></p>
+    <svg id="snSvg" viewBox="0 0 200 170" style="display:block;width:min(100%,260px);height:auto;margin:6px auto 0" aria-hidden="true"></svg>
+    <div class="word" id="snWord"></div><p id="snMsg" style="text-align:center;font-weight:700;margin:6px 0 0" aria-live="polite"></p>
+    <div class="kb" id="snKb"></div></div>
+  <div class="card" id="g-char" hidden>
+    <h3>Ski charades</h3><p class="mute" style="margin:4px 0 0">One person acts it out (no talking!) while the others guess. 60 seconds a turn.</p>
+    <div class="bigcard" id="chCard">Tap Start for the first card</div>
+    <div class="timer" id="chTime"></div>
+    <div class="row" style="justify-content:center"><button id="chGo">Start a turn</button><button id="chGot" hidden style="background:var(--green)">Got it</button><button class="ghost" id="chSkip" hidden>Skip</button></div>
+    <p class="mute" id="chScore" style="text-align:center;margin:8px 0 0"></p></div>
+  <div class="card" id="g-cat" hidden>
+    <h3>Categories</h3><p class="mute" style="margin:4px 0 0">Everyone thinks of an answer for each category starting with the letter. Answers nobody else said score a point. Great for the car.</p>
+    <div class="bigcard" id="catLetter" style="font-size:72px">?</div>
+    <ol id="catList" style="font-size:18px;margin:12px 0 0;padding-left:1.4em"></ol>
+    <div class="timer" id="catTime"></div>
+    <div class="row" style="justify-content:center"><button id="catGo">New round (90 seconds)</button></div></div>
+  <div class="card" id="g-ava" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Avalanche reflex</h3><span class="mute" id="avMe"></span></div>
+    <p class="mute" style="margin:4px 0 0">Tap the box to start. Wait for the red AVALANCHE warning, then tap as fast as you can. Tap too early and it doesn’t count.</p>
+    <div id="avaPad" style="background:var(--deep);color:#fff">Tap to start</div>
+    <h3 style="margin-top:14px;font-size:19px">Family fastest reactions</h3><div class="hs" id="avHs"></div></div>
 </section>
 
 <!-- BATTLE -->
@@ -343,7 +379,7 @@ $('#packBtn').onclick=()=>{const v=$('#packAdd').value.trim();if(!v)return;pack.
 renderPack();
 
 /* games switcher */
-const G=['quiz','wyr','scr','bingo'];
+const G=['quiz','wyr','scr','bingo','slalom','snow','char','cat','ava'];
 const showG=g=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g))};
 $$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g));showG('quiz');
 
@@ -414,6 +450,85 @@ const renderB=()=>{$('#bingo').innerHTML=bc.c.map((t,i)=>`<button data-i="${i}" 
   $$('#bingo button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;bc.on=bc.on.includes(i)?bc.on.filter(x=>x!==i):[...bc.on,i];save('bingo',bc);renderB()})};
 $('#bNew').onclick=newB;if(!bc)newB();else renderB();
 
+/* shared family high scores (Firebase challenge/hs) */
+var hs={};
+const playerName=()=>me===null?null:fam[me];
+const saveHs=(game,val,better)=>{if(me===null)return false;const cur=hs[game]&&hs[game][me];if(cur!=null&&!better(val,+cur))return false;
+  hs[game]=hs[game]||{};hs[game][me]=val;renderHs();const r=typeof ref!=='undefined'?ref:null;if(r)r.child('challenge/hs/'+game+'/'+me).set(val);return true};
+function renderHs(){const row=(game,fmt,asc)=>{const g=hs[game]||{};const list=fam.map((n,i)=>({n,i,v:g[i]})).filter(x=>x.v!=null).sort((a,b)=>asc?a.v-b.v:b.v-a.v);
+    return list.length?list.map((x,k)=>`<div><span>${k===0?'<b>':''}${esc(x.n)}${k===0?'</b>':''}</span><span>${esc(fmt(+x.v))}</span></div>`).join(''):'<div class="mute">No scores yet</div>'};
+  $('#slHs').innerHTML=row('slalom',v=>v+' gates',false);$('#avHs').innerHTML=row('ava',v=>v+' ms',true);
+  const who=playerName()?'Playing as '+playerName():'Pick whose phone this is (Trip tab) to save scores';$('#slMe').textContent=who;$('#avMe').textContent=who}
+renderHs();
+
+/* slalom dash */
+{const cv=$('#slc'),cx=cv.getContext('2d');let W=0,H=0,st='idle',x=0,steer=0,spd=0,objs=[],score=0,miss=0,nextY=0,last=0,t0=0,msg='Tap to start';
+ const size=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(st!=='run')draw()};
+ const tree=(tx,ty)=>{cx.fillStyle='#6b4a2b';cx.fillRect(tx-2,ty+6,4,8);cx.fillStyle='#1d6b44';cx.beginPath();cx.moveTo(tx,ty-16);cx.lineTo(tx+12,ty+8);cx.lineTo(tx-12,ty+8);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.moveTo(tx,ty-16);cx.lineTo(tx+4,ty-8);cx.lineTo(tx-4,ty-8);cx.fill()};
+ const pole=(px,py,c)=>{cx.fillStyle=c;cx.fillRect(px-2,py-18,4,20);cx.beginPath();cx.moveTo(px+2,py-18);cx.lineTo(px+14,py-13);cx.lineTo(px+2,py-8);cx.fill()};
+ function draw(){cx.fillStyle='#f6fbff';cx.fillRect(0,0,W,H);cx.strokeStyle='#e3edf7';cx.lineWidth=2;for(let i=0;i<6;i++){cx.beginPath();cx.moveTo(W*i/5,0);cx.lineTo(W*i/5+((t0/30)%40)-20,H);cx.stroke()}
+  objs.forEach(o=>{if(o.t==='tree')tree(o.x,o.y);else{const c=o.c;pole(o.x-o.g/2,o.y,c);pole(o.x+o.g/2,o.y,c)}});
+  const sy=H*0.25;cx.save();cx.translate(x,sy);cx.rotate(steer*0.45);cx.strokeStyle='#111';cx.lineWidth=3;cx.beginPath();cx.moveTo(-5,-10);cx.lineTo(-5,12);cx.moveTo(5,-10);cx.lineTo(5,12);cx.stroke();
+  cx.fillStyle='#d7263d';cx.fillRect(-6,-6,12,10);cx.fillStyle='#f2b632';cx.beginPath();cx.arc(0,-10,5,0,7);cx.fill();cx.restore();
+  cx.fillStyle='#0c1b2e';cx.font='700 22px "Barlow Condensed",sans-serif';cx.fillText('Gates '+score,12,28);cx.fillText('Misses '+miss+'/3',W-96,28);
+  if(st!=='run'){cx.fillStyle='rgba(13,42,77,.82)';cx.fillRect(0,H/2-50,W,100);cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 30px "Barlow Condensed",sans-serif';cx.fillText(msg,W/2,H/2+2);cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+30);cx.textAlign='left'}}
+ function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
+  else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}
+ function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+' · '+score+' gates'+(best&&score>0?' · new best!':'');draw()}
+ function loop(ts){if(st!=='run')return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
+  objs.forEach(o=>o.y-=spd*dt);nextY-=spd*dt;if(nextY<=0){spawn();nextY=Math.max(90,150-score*1.5)}
+  const sy=H*0.25;for(const o of objs){if(o.t==='tree'){if(Math.hypot(o.x-x,o.y-sy)<14)return end('Hit a tree')}
+    else{if(Math.abs(o.y-sy)<8&&(Math.abs(x-(o.x-o.g/2))<6||Math.abs(x-(o.x+o.g/2))<6))return end('Hit a pole');
+      if(!o.done&&o.y<sy){o.done=true;if(Math.abs(x-o.x)<o.g/2)score++;else if(++miss>=3)return end('Missed 3 gates')}}}
+  objs=objs.filter(o=>o.y>-40);draw();requestAnimationFrame(loop)}
+ const start=()=>{st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
+ const steerAt=e=>{const r=cv.getBoundingClientRect();steer=(e.clientX-r.left)<r.width/2?-1:1};
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(st!=='run'){start();return}cv.setPointerCapture(e.pointerId);steerAt(e)});
+ cv.addEventListener('pointermove',e=>{if(st==='run'&&e.buttons)steerAt(e)});
+ ['pointerup','pointercancel','pointerleave'].forEach(n=>cv.addEventListener(n,()=>steer=0));
+ document.addEventListener('keydown',e=>{if($('#g-slalom').hidden||$('#games').hidden)return;if(e.key==='ArrowLeft'){steer=-1;e.preventDefault()}else if(e.key==='ArrowRight'){steer=1;e.preventDefault()}else if(e.key===' '&&st!=='run'){start();e.preventDefault()}});
+ document.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')steer=0});
+ new ResizeObserver(()=>{if(!$('#g-slalom').hidden)size()}).observe(cv);
+ $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else if(st==='run'){st='over';msg='Paused';}}));}
+
+/* melting snowman */
+{const WORDS=[['GONDOLA','Enclosed cable car'],['SALOPETTES','Ski trousers'],['MOGULS','Bumps on a steep run'],['SLALOM','Racing through gates'],['POWDER','Fresh, light snow'],['CHAIRLIFT','Seats with a safety bar'],['AVALANCHE','Dangerous snow slide'],['RACLETTE','Melted cheese dish'],['TARTIFLETTE','Potato, bacon and Reblochon'],['GOGGLES','Eye protection'],['CHALET','Wooden mountain house'],['TOBOGGAN','Evening sledge'],['BLIZZARD','Heavy snowstorm'],['SNOWBOARD','One plank, sideways'],['FONDUE','Dip bread in melted cheese'],['PISTE','Marked ski run'],['APRES','After skiing'],['ICICLE','Frozen drip'],['CRAMPONS','Spikes for ice'],['SNOWFLAKE','Six-sided crystal'],['HELMET','Head protection'],['LIFTPASS','Beep beep at the barrier'],['TELEMARK','Free-heel skiing'],['OFFPISTE','Skiing away from marked runs'],['HOTCHOCOLATE','Warm mountain drink'],['BINDINGS','Hold your boots to the skis'],['SNOWPLOUGH','Pizza-shaped skiing'],['MOUNTAIN','Big pointy thing'],['SKIBOOTS','Clumpy footwear'],['MARMOT','Furry mountain whistler']];
+ const MAX=7;let w,got,bad;
+ const parts=['<circle cx="100" cy="126" r="34" fill="#fff" stroke="#9db8d6" stroke-width="3"/>','<circle cx="100" cy="72" r="24" fill="#fff" stroke="#9db8d6" stroke-width="3"/>','<circle cx="92" cy="68" r="3" fill="#111"/><circle cx="108" cy="68" r="3" fill="#111"/>','<path d="M100 74 L124 78 L100 80Z" fill="#f28c28"/>','<path d="M78 92 Q100 102 122 92 L124 100 Q100 110 76 100Z" fill="#d7263d"/><rect x="112" y="96" width="9" height="24" fill="#d7263d"/>','<rect x="82" y="40" width="36" height="8" fill="#111"/><rect x="88" y="18" width="24" height="24" fill="#111"/>','<path d="M66 122 L40 104 M134 122 L160 104" stroke="#6b4a2b" stroke-width="4"/>'];
+ const draw=()=>{const left=MAX-bad;const melt=bad*4;$('#snSvg').innerHTML='<ellipse cx="100" cy="162" rx="'+(40+bad*7)+'" ry="'+(4+bad)+'" fill="#cfe2f5"/><g transform="translate(0,'+melt+') scale(1,'+(1-bad*0.04)+')">'+parts.slice(0,left).join('')+'</g>';
+   $('#snWord').textContent=w[0].split('').map(c=>got.has(c)?c:'_').join(' ');
+   const won=w[0].split('').every(c=>got.has(c)),lost=bad>=MAX;
+   $('#snMsg').textContent=won?'You saved the snowman!':lost?'Melted! It was '+w[0]+'.':(MAX-bad)+' wrong guesses left';
+   $('#snKb').innerHTML='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c=>`<button data-c="${c}" ${got.has(c)||won||lost||(w.tried&&w.tried.has(c))?'disabled':''} class="${got.has(c)?'hit':''}">${c}</button>`).join('');
+   $$('#snKb button').forEach(b=>b.onclick=()=>{const c=b.dataset.c;w.tried=w.tried||new Set();w.tried.add(c);if(w[0].includes(c))got.add(c);else bad++;draw()})};
+ const nw=()=>{w=[...WORDS[Math.floor(Math.random()*WORDS.length)]];got=new Set();bad=0;$('#snHint').textContent='Clue: '+w[1];draw()};
+ $('#snNew').onclick=nw;nw();}
+
+/* charades */
+{const CARDS=['Falling off a T-bar','Getting off a chairlift','Putting on ski boots','Snowplough down a steep run','Doing a ski jump','Snowball fight','Building a snowman','Eating fondue','Drinking hot chocolate','Après-ski dancing','Stuck in deep powder','Avalanche rescue','A ski instructor','A penguin','A polar bear','Mountain goat','Yodelling','Sledging','Ice skating','Curling','Snowboarder doing a trick','Lost a ski','Frozen fingers','Packing a suitcase','Airport security','Sleeping on the coach','Dad dancing','Taking a selfie on a summit','Goggle tan','Helicopter rescue','Penguin waddle in ski boots','Making a snow angel','Slipping on ice','Ordering in French','Ski lift queue','Biathlon (skiing and shooting)','Figure skating','Bobsleigh','Hot tub after skiing','Abominable snowman'];
+ let deck=[],t=0,iv=null,got=0,skip=0;
+ const next=()=>{if(!deck.length)deck=shuffle(CARDS);$('#chCard').textContent=deck.pop()};
+ const stop=()=>{clearInterval(iv);iv=null;$('#chGot').hidden=true;$('#chSkip').hidden=true;$('#chGo').hidden=false;$('#chCard').textContent='Time! '+got+' got, '+skip+' skipped';$('#chTime').textContent=''};
+ $('#chGo').onclick=()=>{got=0;skip=0;t=60;$('#chGo').hidden=true;$('#chGot').hidden=false;$('#chSkip').hidden=false;next();$('#chTime').textContent=t;$('#chScore').textContent='';
+   iv=setInterval(()=>{t--;$('#chTime').textContent=t;if(t<=0)stop()},1000)};
+ $('#chGot').onclick=()=>{got++;$('#chScore').textContent=got+' got this turn';next()};
+ $('#chSkip').onclick=()=>{skip++;next()};}
+
+/* categories */
+{const CATS=['Ski resorts','Countries','Things in a chalet','Foods','Drinks','Animals','Famous athletes','Things that are cold','Films','Things on a mountain','Boys’ names','Girls’ names','Things in a suitcase','Cities','Songs','Brands','Things you wear','Sports','Things in a kitchen','TV shows','Board games','Desserts','Jobs','Cheeses','Things that are white','Words in French','Car makes','Fruit','Vegetables','Famous people','Things with wheels','Body parts','Hobbies','Things that are fast'];
+ let iv=null;$('#catGo').onclick=()=>{const L='ABCDEFGHIJKLMNOPRSTW'[Math.floor(Math.random()*20)];$('#catLetter').textContent=L;
+   $('#catList').innerHTML=shuffle(CATS).slice(0,6).map(c=>'<li>'+esc(c)+'</li>').join('');let t=90;$('#catTime').textContent=t;clearInterval(iv);
+   iv=setInterval(()=>{t--;$('#catTime').textContent=t>0?t:'Pens down!';if(t<=0)clearInterval(iv)},1000)};}
+
+/* avalanche reflex */
+{const pad=$('#avaPad');let st='idle',to=null,t0=0;
+ const set=(bg,txt)=>{pad.style.background=bg;pad.innerHTML=txt};
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();
+   if(st==='idle'||st==='done'){st='wait';set('#1b4f8a','Wait for it…');to=setTimeout(()=>{st='go';t0=performance.now();set('#d7263d','AVALANCHE!<br>TAP NOW')},1500+Math.random()*3500);return}
+   if(st==='wait'){clearTimeout(to);st='done';set('#555','Too early!<br><span style="font-size:18px">Tap to try again</span>');return}
+   if(st==='go'){const ms=Math.round(performance.now()-t0);st='done';const best=saveHs('ava',ms,(a,b)=>a<b);
+     set('#1d9a5b',ms+' ms'+(best?'<br><span style="font-size:20px">New personal best!</span>':'')+'<br><span style="font-size:18px">Tap to go again</span>')}});}
+
 /* battle */
 const CH=[["First boots on, first lift up tomorrow morning",3],["Spot a chamois, ibex or marmot (photo or it didn't happen)",3],["Best wipeout of the day — family vote",2],["Smoothest run of the day — family vote",3],["Ski a green, blue, red and black today",4],["Order lunch entirely in the local language",3],["10 turns of perfect snowplough on a red (comedy points)",2],["Ski 20 m switch (backwards) on a gentle blue",3],["Ski a whole run without poles",2],["Find the highest lift in the resort and take a summit photo",4],["Say hello to the lift operator in the local language every lift today",1],["Best action photo of another family member",2],["Tidiest parallel turns on the last run — judges' decision",3],["Last one into the chalet after the final run does dishes. First one in gets…",2],["Learn one fact about the resort and teach it at dinner",2],["Find the best hot chocolate on the mountain (taste test required)",2],["Do a perfect hockey stop next to the family without spraying anyone",2],["Name every peak you can see from the top station",3],["Longest chairlift ride without anyone checking a phone",1],["Ski the whole of the longest run in the resort",4]];
 let pts=load('pts',[0,0,0,0]),log=load('log',[]),cur=load('cur',null);
@@ -468,6 +583,7 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
   r.child('challenge/statsBase').on('value',s=>{const v=s.val();stBase=v&&typeof v.at==='string'?v:null;save('stBase',stBase);if(typeof renderSt==='function'&&SW)renderSt()});

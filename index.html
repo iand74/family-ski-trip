@@ -210,9 +210,9 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
   .key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin-top:10px}.key i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
   #myMap img{width:100%;border-radius:12px;margin-top:12px;display:block}</style>
   <style>.wxNow{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;margin-top:10px}.wxNow b{font:800 clamp(40px,9vw,56px) "Barlow Condensed",sans-serif;line-height:1}
-  .wxd{display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:8px;margin-top:14px}
-  .wxd div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;line-height:1.35}
-  .wxd .dn{font:700 17px "Barlow Condensed",sans-serif}.wxd .sn{color:var(--blue);font-weight:700}.wxd .big{background:light-dark(#e6effa,#1a3354);border-color:var(--blue)}</style>
+  .wxd{display:grid;grid-template-columns:repeat(7,minmax(82px,1fr));gap:8px;margin-top:14px}
+  .wxd>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;font-size:14px;line-height:1.35}
+  .wxd .dn{font:700 17px "Barlow Condensed",sans-serif}.wxd .sn{color:var(--blue);font-weight:700}.wxd>div.hot{background:light-dark(#e6effa,#1a3354);border-color:var(--blue)}</style>
   <div class="card" id="wxCard"><div class="row" style="justify-content:space-between"><h3 id="wxTitle">Weather</h3>
     <div class="seg" role="group" id="wxSeg"><button data-h="0" aria-pressed="true">Village</button><button data-h="1000" aria-pressed="false">Up the mountain</button></div></div>
     <p class="mute" id="wxMsg" style="margin:6px 0 0">Enter your resort on the Trip tab to see its forecast.</p>
@@ -532,7 +532,7 @@ function wxRender(d){if(!d||!d.daily)return;const c=d.current||{},dl=d.daily;
   const mx=Math.max(...dl.snowfall_sum.map(x=>+x||0));
   const fl=i=>{const h=d.hourly&&d.hourly.freezing_level_height;if(!h)return null;const v=h[i*24+12];return v==null?null:Math.round(v/50)*50};
   $('#wxDays').innerHTML=dl.time.map((t,i)=>{const sn=+dl.snowfall_sum[i]||0,f=fl(i);
-    return `<div class="${sn>0&&sn===mx&&sn>=2?'big':''}"><div class="dn">${i===0?'Today':new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})}</div><div>${esc(WX[dl.weather_code[i]]||'—')}</div><div><strong>${Math.round(dl.temperature_2m_max[i])}°</strong> / ${Math.round(dl.temperature_2m_min[i])}°</div><div class="sn">${sn>=0.5?Math.round(sn)+' cm snow':'&nbsp;'}</div><div class="mute">Wind ${Math.round(dl.wind_speed_10m_max[i])}</div>${f!=null?`<div class="mute" style="font-size:12px">0° at ${f.toLocaleString()} m</div>`:''}</div>`}).join('');
+    return `<div class="${sn>0&&sn===mx&&sn>=2?'hot':''}"><div class="dn">${i===0?'Today':new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'})}</div><div>${esc(WX[dl.weather_code[i]]||'—')}</div><div><strong>${Math.round(dl.temperature_2m_max[i])}°</strong> / ${Math.round(dl.temperature_2m_min[i])}°</div><div class="sn">${sn>=0.5?Math.round(sn)+' cm snow':'&nbsp;'}</div><div class="mute">Wind ${Math.round(dl.wind_speed_10m_max[i])}</div>${f!=null?`<div class="mute" style="font-size:12px">0° at ${f.toLocaleString()} m</div>`:''}</div>`}).join('');
   $('#wxMsg').textContent=`${d.elevation!=null?'At '+Math.round(d.elevation).toLocaleString()+' m · ':''}updated ${new Date(d.fetched).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`}
 function wxLoad(force){const name=res.value.trim();$('#wxTitle').textContent=name?name+' weather':'Weather';
   $$('#wxSeg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===wxUp));

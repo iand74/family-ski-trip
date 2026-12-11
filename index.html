@@ -130,7 +130,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 41</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 42</p>
 </section>
 
 <!-- GAMES -->
@@ -817,8 +817,14 @@ $('#foodBtn').onclick=async()=>{const msg=$('#foodMsg');msg.textContent='Finding
   if(!p){msg.textContent='Couldn’t get your location — check location is allowed for this app.';return}
   msg.textContent='Looking for food nearby…';
   const q=r=>`[out:json][timeout:20];(nwr["amenity"~"^(restaurant|cafe|fast_food|bar|pub)$"]["name"](around:${r},${p.lat},${p.lon});nwr["tourism"="alpine_hut"](around:${r},${p.lat},${p.lon}););out center tags 80;`;
-  const get=r=>fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q(r)),headers:{'content-type':'application/x-www-form-urlencoded'}}).then(x=>{if(!x.ok)throw 0;return x.json()});
-  try{let d=await get(2500);if((d.elements||[]).length<5)d=await get(7000);
+  const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+  const tfetch=(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+  const get=async r=>{for(const sv of SERVERS){try{const x=await tfetch(sv+'?data='+encodeURIComponent(q(r)),12000);if(!x.ok)continue;const j=await x.json();if(Array.isArray(j.elements))return j}catch(e){}}throw new Error('overpass')};
+  const viaSearch=async()=>{const d=0.045,vb=[p.lon-d*1.4,p.lat+d,p.lon+d*1.4,p.lat-d].join(',');const out=[];
+    for(const w of ['restaurant','cafe','bar','fast food','alpine hut']){try{const x=await tfetch('https://nominatim.openstreetmap.org/search?format=jsonv2&extratags=1&limit=25&bounded=1&viewbox='+vb+'&q='+encodeURIComponent('['+w+']'),10000);if(!x.ok)continue;
+      (await x.json()).forEach(e=>out.push({type:'node',lat:+e.lat,lon:+e.lon,tags:{...(e.extratags||{}),name:e.name||'',[e.category==='tourism'?'tourism':'amenity']:e.type}}))}catch(e){}}
+    if(!out.length)throw new Error('search');return{elements:out.filter(e=>e.tags.name&&(KIND[e.tags.amenity]||KIND[e.tags.tourism]))}};
+  try{let d;try{d=await get(2500);if((d.elements||[]).length<5)d=await get(7000)}catch(e){msg.textContent='Main map server busy — trying a backup…';d=await viaSearch()}
     foodItems=(d.elements||[]).map(e=>{const t=e.tags||{},lat=e.lat??(e.center&&e.center.lat),lon=e.lon??(e.center&&e.center.lon);if(lat==null)return null;
       const m=distM(p.lat,p.lon,lat,lon);return{name:String(t.name||KIND[t.amenity||t.tourism]||'Unnamed').slice(0,60),kind:KIND[t.amenity||t.tourism]||'Food',cuisine:String(t.cuisine||'').replace(/[_;]/g,' ').slice(0,40),hours:String(t.opening_hours||'').slice(0,60),phone:String(t.phone||t['contact:phone']||'').slice(0,24),lat:+lat,lon:+lon,m,dtxt:m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1)+' km'}})
       .filter(Boolean).sort((a,b)=>a.m-b.m).filter((f,i,a)=>i===a.findIndex(g=>g.name===f.name&&Math.abs(g.m-f.m)<60));

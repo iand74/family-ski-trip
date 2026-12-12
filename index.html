@@ -45,6 +45,9 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
 .hero{background:linear-gradient(#0d2a4d,#1b4f8a 70%,#2a6fb0);color:#fff;position:relative;overflow:hidden}
 .hero svg{display:block;width:100%;height:clamp(150px,30vw,240px)}
 .hero .in{position:absolute;inset:0;padding:clamp(16px,4vw,36px) max(5vw,16px);display:flex;flex-direction:column;justify-content:space-between;max-width:1000px;margin:0 auto}
+.hero .cloud{animation:cloud var(--cd) linear infinite}@keyframes cloud{from{transform:translateX(-120px)}to{transform:translateX(1120px)}}
+.hero .glow{transform-box:fill-box;transform-origin:center;animation:glow 5s ease-in-out infinite}@keyframes glow{50%{transform:scale(1.18);opacity:.3}}
+.hero .fl{animation:fall var(--t) linear infinite;animation-delay:var(--dl)}@keyframes fall{from{transform:translate(0,-12px)}to{transform:translate(var(--dx),252px)}}
 .hero h1{font-size:clamp(34px,7vw,56px);font-weight:800;text-shadow:0 2px 12px #0006}
 .pass{align-self:flex-start;background:#fff;color:#0c1b2e;border-radius:12px;padding:8px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0005}
 .pass b{font:800 34px "Barlow Condensed",sans-serif;color:var(--red);white-space:nowrap}
@@ -52,7 +55,7 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
 </style>
 <header class="hero">
   <svg viewBox="0 0 1000 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="820" cy="60" r="34" fill="#fff6d6" opacity=".9"/>
+    <circle cx="820" cy="60" r="48" fill="#fff6d6" opacity=".18" class="glow"/><circle cx="820" cy="60" r="34" fill="#fff6d6" opacity=".9"/>
     <path d="M0 170 L140 70 L230 140 L360 40 L470 130 L560 80 L700 150 L820 60 L1000 160 V240 H0Z" fill="#5d8cc2"/>
     <path d="M140 70 L175 95 L160 100 L130 92Z M360 40 L400 70 L375 72 L340 60Z M820 60 L860 90 L835 92 L800 80Z" fill="#fff"/>
     <path d="M0 200 L120 130 L260 190 L420 110 L560 180 L700 120 L860 190 L1000 140 V240 H0Z" fill="#dfeaf6"/>
@@ -63,6 +66,22 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
     <path d="M60 240 L60 120 M200 240 L200 105" stroke="#33465e" stroke-width="3"/>
     <path d="M60 125 L200 110" stroke="#33465e" stroke-width="2"/>
     <rect x="118" y="116" width="26" height="18" rx="4" fill="#d7263d"/>
+    <!-- drifting clouds -->
+    <g class="cloud" style="--cd:70s"><ellipse cx="0" cy="38" rx="40" ry="9" fill="#fff" opacity=".16"/><ellipse cx="22" cy="32" rx="24" ry="9" fill="#fff" opacity=".16"/></g>
+    <g class="cloud" style="--cd:95s;animation-delay:-40s"><ellipse cx="0" cy="70" rx="50" ry="7" fill="#fff" opacity=".12"/></g>
+    <!-- gondola -->
+    <path d="M538 182 V236 M800 60 V96" stroke="#33465e" stroke-width="4"/>
+    <path id="cable" d="M540 184 L800 62" stroke="#33465e" stroke-width="2" fill="none"/>
+    <g id="cabin"><path d="M0 0 V8" stroke="#33465e" stroke-width="2"/><rect x="-9" y="8" width="18" height="15" rx="4" fill="#f2b632"/><rect x="-6" y="11" width="12" height="6" rx="1.5" fill="#bfe0ff"/></g>
+    <use href="#cabin"><animateMotion dur="14s" repeatCount="indefinite"><mpath href="#cable"/></animateMotion></use>
+    <use href="#cabin"><animateMotion dur="14s" begin="-7s" repeatCount="indefinite"><mpath href="#cable"/></animateMotion></use>
+    <!-- skier carving down the slope -->
+    <path id="ski" d="M770 166 C740 172 720 186 700 184 C672 182 668 196 642 198 C616 200 612 214 586 216 C562 218 556 230 522 238" fill="none"/>
+    <g><animateMotion dur="7s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1" calcMode="linear"><mpath href="#ski"/></animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.9;1" dur="7s" repeatCount="indefinite"/>
+      <path d="M-8 -1 L9 2" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><path d="M-2 -1 L1 -10 L4 -1" stroke="#d7263d" stroke-width="3.5" fill="none" stroke-linejoin="round"/><circle cx="1.5" cy="-13" r="3.2" fill="#f2b632"/>
+      <path d="M-4 -7 L-10 -3 M5 -7 L11 -2" stroke="#33465e" stroke-width="1.4"/></g>
+    <g id="flakes"></g>
   </svg>
   <div class="in">
     <h1 id="title">Christmas on the slopes</h1>
@@ -132,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 47</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 49</p>
 </section>
 
 <!-- GAMES -->
@@ -157,7 +176,7 @@ section[hidden]{display:none}
   <h2>Games for the journey</h2>
   <p class="mute">Pass the phone round. Quiz points can go straight onto the family battle board.</p>
   <div class="gpick" role="group" id="gseg">
-    <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
+    <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="run">Avalanche escape</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
   </div>
   <div class="card" id="g-quiz"><div id="qzBody"></div></div>
   <div class="card" id="g-wyr" hidden>
@@ -174,7 +193,8 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
-  <style>#g-slalom,#g-ava,#g-char,#g-snow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  <style>#ruc{width:100%;height:min(46vh,380px);display:block;border-radius:14px;touch-action:none;margin-top:10px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}
+  #g-run,#g-slalom,#g-ava,#g-char,#g-snow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #slc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -189,6 +209,12 @@ section[hidden]{display:none}
     <canvas id="slc" aria-label="Slalom dash game"></canvas>
     <div class="row" style="margin-top:10px"><button class="ghost" id="slStop">End game</button></div>
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
+  <div class="card" id="g-run" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Avalanche escape</h3><span class="mute" id="ruMe"></span></div>
+    <p class="mute" style="margin:4px 0 0">The avalanche is coming! Tap the slope (or press Space / ↑) to jump rocks, trees and crevasses — tap again in mid-air for a double jump. Grab the gold stars for bonus metres. It gets faster…</p>
+    <canvas id="ruc" aria-label="Avalanche escape game"></canvas>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="ruStop">End game</button></div>
+    <h3 style="margin-top:14px;font-size:19px">Family best distances</h3><div class="hs" id="ruHs"></div></div>
   <div class="card" id="g-snow" hidden>
     <div class="row" style="justify-content:space-between"><h3>Melting snowman</h3><button class="ghost" id="snNew">New word</button></div>
     <p class="mute" style="margin:4px 0 0" id="snHint"></p>
@@ -355,8 +381,13 @@ const load=(k,d)=>{try{const v=localStorage.getItem('ski_'+k);return v?JSON.pars
 const save=(k,v)=>{try{localStorage.setItem('ski_'+k,JSON.stringify(v))}catch(e){}};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
+/* header animation: snowfall + pause when not needed */
+{const g=document.getElementById('flakes'),svg=g&&g.ownerSVGElement;if(g){let h='';for(let i=0;i<46;i++){const x=Math.random()*1000,r=(.8+Math.random()*1.8).toFixed(1),t=(6+Math.random()*7).toFixed(1),dl=(-Math.random()*13).toFixed(1),dx=(Math.random()*60-30).toFixed(0);
+  h+=`<circle class="fl" cx="${x.toFixed(0)}" cy="0" r="${r}" fill="#fff" opacity="${(.45+Math.random()*.5).toFixed(2)}" style="--t:${t}s;--dl:${dl}s;--dx:${dx}px"/>`}g.innerHTML=h}
+ const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');window.heroAnim=on=>{try{if(!svg)return;if(on&&!(rm&&rm.matches))svg.unpauseAnimations();else svg.pauseAnimations()}catch(e){}};
+ heroAnim(true);document.addEventListener('visibilitychange',()=>heroAnim(!document.hidden&&!document.body.classList.contains('mapmode')))}
 /* tabs */
-const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);document.body.classList.toggle('mapmode',t==='map');if((t==='slopes'||t==='map')&&typeof pmResort==='function')setTimeout(pmResort,0);if(t==='map'&&typeof mapOpened==='function')setTimeout(mapOpened,50);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
+const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);document.body.classList.toggle('mapmode',t==='map');if(window.heroAnim)heroAnim(t!=='map');if((t==='slopes'||t==='map')&&typeof pmResort==='function')setTimeout(pmResort,0);if(t==='map'&&typeof mapOpened==='function')setTimeout(mapOpened,50);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{show(b.dataset.t);scrollTo(0,0)});
 show(load('tab','trip'));
 
@@ -409,7 +440,7 @@ $('#packBtn').onclick=()=>{const v=$('#packAdd').value.trim();if(!v)return;pack.
 renderPack();
 
 /* games switcher */
-const G=['quiz','wyr','scr','bingo','slalom','snow','char','cat','ava'];
+const G=['quiz','wyr','scr','bingo','slalom','run','snow','char','cat','ava'];
 const showG=(g,scroll)=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));if(scroll)setTimeout(()=>$('#g-'+g).scrollIntoView({behavior:'smooth',block:'start'}),40)};
 $$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g,true));showG('quiz');
 G.forEach(g=>{const c=$('#g-'+g);c.insertAdjacentHTML('afterbegin','<button class="gback" type="button">‹ All games</button>');
@@ -489,8 +520,8 @@ const saveHs=(game,val,better)=>{if(me===null)return false;const cur=hs[game]&&h
   hs[game]=hs[game]||{};hs[game][me]=val;renderHs();const r=typeof ref!=='undefined'?ref:null;if(r)r.child('challenge/hs/'+game+'/'+me).set(val);return true};
 function renderHs(){const row=(game,fmt,asc)=>{const g=hs[game]||{};const list=fam.map((n,i)=>({n,i,v:g[i]})).filter(x=>x.v!=null).sort((a,b)=>asc?a.v-b.v:b.v-a.v);
     return list.length?list.map((x,k)=>`<div><span>${k===0?'<b>':''}${esc(x.n)}${k===0?'</b>':''}</span><span>${esc(fmt(+x.v))}</span></div>`).join(''):'<div class="mute">No scores yet</div>'};
-  $('#slHs').innerHTML=row('slalom',v=>v+' gates',false);$('#avHs').innerHTML=row('ava',v=>v+' ms',true);
-  const who=playerName()?'Playing as '+playerName():'Pick whose phone this is (Trip tab) to save scores';$('#slMe').textContent=who;$('#avMe').textContent=who}
+  $('#slHs').innerHTML=row('slalom',v=>v+' gates',false);$('#ruHs').innerHTML=row('run',v=>v.toLocaleString()+' m',false);$('#avHs').innerHTML=row('ava',v=>v+' ms',true);
+  const who=playerName()?'Playing as '+playerName():'Pick whose phone this is (Trip tab) to save scores';$('#slMe').textContent=who;$('#ruMe').textContent=who;$('#avMe').textContent=who}
 renderHs();
 
 /* slalom dash */
@@ -539,6 +570,59 @@ renderHs();
  $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else halt()}));
  $('#slStop').onclick=halt;document.addEventListener('gameleave',halt);
  $$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
+
+/* avalanche escape: side-on endless runner */
+{const cv=$('#ruc'),cx=cv.getContext('2d');let W=0,H=0,st='idle',msg='Tap to start',last=0,T=0;
+ let y=0,vy=0,jumps=0,spd=0,dist=0,bonus=0,obs=[],stars=[],gapNext=0,av=0,parts=[],flash=0;
+ const PX=()=>Math.max(70,W*0.22),G=()=>H*0.78;
+ const size=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);if(st!=='run')draw()};
+ function bg(){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0d2a4d');g.addColorStop(1,'#3d7fc0');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  const hill=(f,h,c,o)=>{cx.fillStyle=c;cx.beginPath();cx.moveTo(0,H);for(let x=0;x<=W+40;x+=40){const t=(x+T*f+o)/170;cx.lineTo(x,G()-h-Math.abs(Math.sin(t))*h*.9-Math.sin(t*2.3)*h*.25)}cx.lineTo(W,H);cx.fill()};
+  hill(.05,H*.42,'#5d8cc2',0);hill(.15,H*.26,'#9dbde0',300);
+  cx.fillStyle='#fff';cx.fillRect(0,G(),W,H-G());cx.fillStyle='#e3edf7';for(let x=-((T*spd/1000)%60);x<W;x+=60)cx.fillRect(x,G()+10,30,2)}
+ function skier(){const x=PX(),yy=G()+y;cx.save();cx.translate(x,yy);const air=y<-1;cx.rotate(air?Math.max(-.5,Math.min(.4,vy/1400)):0);
+  cx.strokeStyle='#111';cx.lineWidth=3;cx.lineCap='round';cx.beginPath();cx.moveTo(-14,0);cx.lineTo(16,0);cx.stroke();
+  cx.strokeStyle='#d7263d';cx.lineWidth=6;cx.beginPath();cx.moveTo(-2,-2);cx.lineTo(2,-14);cx.lineTo(6,-24);cx.stroke();
+  cx.fillStyle='#f2b632';cx.beginPath();cx.arc(7,-29,5,0,7);cx.fill();cx.strokeStyle='#33465e';cx.lineWidth=2;cx.beginPath();cx.moveTo(4,-18);cx.lineTo(-10,-6);cx.moveTo(6,-18);cx.lineTo(16,-8);cx.stroke();cx.restore()}
+ function drawObs(o){const g=G();if(o.t==='rock'){cx.fillStyle='#6b7a8c';cx.beginPath();cx.moveTo(o.x,g);cx.lineTo(o.x+o.w*.25,g-o.h);cx.lineTo(o.x+o.w*.7,g-o.h*.8);cx.lineTo(o.x+o.w,g);cx.fill();cx.fillStyle='#fff';cx.fillRect(o.x+o.w*.2,g-o.h,o.w*.3,3)}
+  else if(o.t==='tree'){cx.fillStyle='#6b4a2b';cx.fillRect(o.x+o.w/2-3,g-10,6,10);cx.fillStyle='#1d6b44';for(let k=0;k<3;k++){cx.beginPath();cx.moveTo(o.x+o.w/2,g-o.h+k*o.h*.22);cx.lineTo(o.x+o.w,g-10-k*2);cx.lineTo(o.x,g-10-k*2);cx.fill()}cx.fillStyle='#fff';cx.beginPath();cx.moveTo(o.x+o.w/2,g-o.h);cx.lineTo(o.x+o.w/2+6,g-o.h+10);cx.lineTo(o.x+o.w/2-6,g-o.h+10);cx.fill()}
+  else{cx.fillStyle='#16324f';cx.fillRect(o.x,g,o.w,H-g);cx.fillStyle='#9db8d6';cx.fillRect(o.x,g,4,H-g);cx.fillRect(o.x+o.w-4,g,4,H-g)}}
+ function drawStar(s2){cx.save();cx.translate(s2.x,G()+s2.y);cx.rotate(T/300);cx.fillStyle='#f2b632';cx.beginPath();for(let k=0;k<10;k++){const r=k%2?5:11,a=k*Math.PI/5;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.fill();cx.restore()}
+ function avalanche(){const ax=av;cx.fillStyle='rgba(255,255,255,.95)';cx.beginPath();cx.moveTo(0,H);cx.lineTo(0,G()-H*.5);
+  for(let yy=G()-H*.5;yy<=G()+2;yy+=8)cx.lineTo(ax+Math.sin(yy/9+T/90)*8+(yy-(G()-H*.5))*0.1,yy);cx.lineTo(ax+20,H);cx.fill();
+  cx.fillStyle='rgba(255,255,255,.8)';parts.forEach(p=>{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()})}
+ function hud(){cx.fillStyle='#fff';cx.font='800 24px "Barlow Condensed",sans-serif';cx.textAlign='right';cx.fillText(Math.floor(dist+bonus).toLocaleString()+' m',W-12,30);cx.textAlign='left';
+  if(flash>0){cx.fillStyle='rgba(242,182,50,'+flash+')';cx.font='800 20px "Barlow Condensed",sans-serif';cx.fillText('+25 m',PX()-10,G()+y-44)}}
+ function draw(){bg();obs.forEach(drawObs);stars.forEach(drawStar);avalanche();skier();hud();
+  if(st!=='run'){const lines=String(msg).split('\n');cx.fillStyle='rgba(13,42,77,.86)';cx.fillRect(0,H/2-62,W,124);cx.fillStyle='#fff';cx.textAlign='center';
+   lines.forEach((l,i)=>{let f=i?24:32;cx.font='800 '+f+'px "Barlow Condensed",sans-serif';while(cx.measureText(l).width>W-24&&f>14){f--;cx.font='800 '+f+'px "Barlow Condensed",sans-serif'}cx.fillText(l,W/2,H/2-18+i*32)});
+   cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Tap to jump · tap again to double jump',W/2,H/2+46);cx.textAlign='left'}}
+ function spawn(){const r=Math.random(),sc=Math.min(1.25,.85+dist/4000);let o;
+  if(r<.42)o={t:'rock',w:26+Math.random()*18,h:(16+Math.random()*12)*sc};else if(r<.78)o={t:'tree',w:30,h:(44+Math.random()*16)*sc};else o={t:'gap',w:48+Math.random()*30*sc,h:0};
+  o.x=W+20;obs.push(o);if(Math.random()<.5)stars.push({x:W+20+o.w/2,y:-(70+Math.random()*50),got:false});
+  gapNext=Math.max(spd*.55,240+Math.random()*260-dist/60)}
+ function end(why){st='over';const m=Math.floor(dist+bonus);const best=saveHs('run',m,(a,b)=>a>b);msg=why+'\n'+m.toLocaleString()+' m'+(best&&m>0?' · new best!':'');draw()}
+ function loop(ts){if(st!=='run')return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;T+=dt*1000;spd+=9*dt;dist+=spd*dt/12;
+  vy+=2300*dt;y+=vy*dt;const overGap=obs.some(o=>o.t==='gap'&&PX()+6>o.x+6&&PX()-6<o.x+o.w-6);
+  if(y>=0&&!overGap){y=0;vy=0;jumps=0}if(y>40)return end('Fell into a crevasse');
+  obs.forEach(o=>o.x-=spd*dt);stars.forEach(s2=>s2.x-=spd*dt);gapNext-=spd*dt;if(gapNext<=0)spawn();
+  for(const o of obs){if(o.t==='gap')continue;const l=o.x+5,rr=o.x+o.w-5;if(PX()+10>l&&PX()-8<rr&&G()+y>G()-o.h+6)return end(o.t==='tree'?'Hit a tree':'Hit a rock')}
+  stars.forEach(s2=>{if(!s2.got&&Math.abs(s2.x-PX())<20&&Math.abs((G()+s2.y)-(G()+y-16))<26){s2.got=true;bonus+=25;flash=1}});flash=Math.max(0,flash-dt*1.5);
+  obs=obs.filter(o=>o.x+o.w>-20);stars=stars.filter(s2=>!s2.got&&s2.x>-20);
+  av=Math.max(6,Math.min(PX()-60,22+Math.sin(T/700)*12));if(Math.random()<.5)parts.push({x:av+Math.random()*30,y:G()-Math.random()*H*.45,r:2+Math.random()*4,vx:60+Math.random()*80});
+  parts.forEach(p=>{p.x+=p.vx*dt;p.r*=.985});parts=parts.filter(p=>p.x<PX()-10&&p.r>.6).slice(-60);
+  draw();requestAnimationFrame(loop)}
+ const start=()=>{try{getSelection().removeAllRanges()}catch(x){}st='run';y=0;vy=0;jumps=0;spd=300;dist=0;bonus=0;obs=[];stars=[];parts=[];gapNext=380;T=0;last=performance.now();requestAnimationFrame(loop)};
+ const jump=()=>{if(st!=='run'){start();return}if(jumps<2){vy=jumps?-640:-760;jumps++;}};
+ ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+ cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});jump()});
+ document.addEventListener('keydown',e=>{if($('#g-run').hidden||$('#games').hidden)return;const k=e.key.toLowerCase();
+   if(k===' '||k==='arrowup'||k==='w'||k==='enter'){e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement!==document.body&&document.activeElement!==cv)document.activeElement.blur();jump()}});
+ document.addEventListener('selectstart',e=>{if(st==='run')e.preventDefault()});
+ new ResizeObserver(()=>{if(!$('#g-run').hidden)size()}).observe(cv);
+ const halt=()=>{if(st==='run'){st='over';const m=Math.floor(dist+bonus);saveHs('run',m,(a,b)=>a>b);msg='Game ended\n'+m.toLocaleString()+' m';draw()}};
+ $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='run')setTimeout(size,30);else halt()}));
+ $('#ruStop').onclick=halt;document.addEventListener('gameleave',halt);$$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
 
 /* melting snowman */
 {const WORDS=[['GONDOLA','Enclosed cable car'],['SALOPETTES','Ski trousers'],['MOGULS','Bumps on a steep run'],['SLALOM','Racing through gates'],['POWDER','Fresh, light snow'],['CHAIRLIFT','Seats with a safety bar'],['AVALANCHE','Dangerous snow slide'],['RACLETTE','Melted cheese dish'],['TARTIFLETTE','Potato, bacon and Reblochon'],['GOGGLES','Eye protection'],['CHALET','Wooden mountain house'],['TOBOGGAN','Evening sledge'],['BLIZZARD','Heavy snowstorm'],['SNOWBOARD','One plank, sideways'],['FONDUE','Dip bread in melted cheese'],['PISTE','Marked ski run'],['APRES','After skiing'],['ICICLE','Frozen drip'],['CRAMPONS','Spikes for ice'],['SNOWFLAKE','Six-sided crystal'],['HELMET','Head protection'],['LIFTPASS','Beep beep at the barrier'],['TELEMARK','Free-heel skiing'],['OFFPISTE','Skiing away from marked runs'],['HOTCHOCOLATE','Warm mountain drink'],['BINDINGS','Hold your boots to the skis'],['SNOWPLOUGH','Pizza-shaped skiing'],['MOUNTAIN','Big pointy thing'],['SKIBOOTS','Clumpy footwear'],['MARMOT','Furry mountain whistler']];
@@ -633,7 +717,7 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
-  r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
+  r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava','run'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
   r.child('challenge/statsBase').on('value',s=>{const v=s.val();stBase=v&&typeof v.at==='string'?v:null;save('stBase',stBase);if(typeof renderSt==='function'&&SW)renderSt()});

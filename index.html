@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 52</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 53</p>
 </section>
 
 <!-- GAMES -->
@@ -592,7 +592,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
 /* big air: 3D chase-camera ski jump (in-run, kicker, air, landing hill, outrun), judged out of 100 */
 {const cv=$('#aic'),cx=cv.getContext('2d');let W=0,H=0,st='idle',t=0,last=0,q=0,hold=false,res=null,spinMsg='',spinT=0,sw=false,swT=0,swTake=false;
  let Z=0,Y=0,vz=0,vy=0,ang=0,airT=0,landT=0,landZ=0,crashed=false,cam={z:-9,y:54,p:.42};
- const INRUN=3.0,LIP=72,GAP0=72,GAP1=84,LAND0=92,LAND1=140,OUT=232,BASE=-16;
+ const INRUN=4.2,LIP=72,GAP0=72,GAP1=84,LAND0=92,LAND1=140,OUT=232,BASE=-16;
  // course height profile (metres) along the course
  const h=z=>{if(z<=50)return 50-32*(z/50)**1.15;if(z<=62)return 18-2*((z-50)/12);if(z<=LIP){const u=(z-62)/10;return 16+4*u*u+ (u*1.2)}
    if(z<GAP1)return null;if(z<=LAND0)return 19-((z-GAP1)/(LAND0-GAP1))*0.5;if(z<=LAND1){const u=(z-LAND0)/(LAND1-LAND0);return 18.5-30.5*(u<.85?u:u-(u-.85)**2*1.6)}
@@ -600,7 +600,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
  const wid=z=>z<=LIP?(z<=50?3.2:3.2+((z-50)/22)*2.6):z<=LAND1?6+(z-GAP1)*0.45:28+(z-LAND1)*0.2;
  const size=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()};
  const F=()=>Math.min(W,H)*1.05;
- function P(x,y,z){const dy=y-cam.y,dz=z-cam.z,c=Math.cos(cam.p),s=Math.sin(cam.p);const depth=dz*c-dy*s,yv=dy*c+dz*s;if(depth<.3)return null;const f=F()/depth;return{x:W/2+x*f,y:H*.42-yv*f,f,depth}}
+ function P(x,y,z){const dy=y-cam.y,dz=z-cam.z,c=Math.cos(cam.p),s=Math.sin(cam.p);const depth=dz*c-dy*s,yv=dy*c+dz*s;if(depth<.15)return null;const f=F()/depth;return{x:W/2+x*f,y:H*.42-yv*f,f,depth}}
  function poly(pts,fill,stroke){if(pts.some(p=>!p))return;cx.beginPath();cx.moveTo(pts[0].x,pts[0].y);for(const p of pts.slice(1))cx.lineTo(p.x,p.y);cx.closePath();cx.fillStyle=fill;cx.fill();cx.strokeStyle=stroke||fill;cx.lineWidth=1.2;cx.stroke()}
  function scene(){// night sky, skyline, floodlight glow
   const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#071526');g.addColorStop(.5,'#16365c');g.addColorStop(1,'#29507d');cx.fillStyle=g;cx.fillRect(0,0,W,H);
@@ -615,9 +615,10 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
  function banner(){const a=P(-12,BASE+6,206),b=P(12,BASE+6,206),c=P(12,BASE+8.5,206),d=P(-12,BASE+8.5,206);poly([a,b,c,d],'#d7263d');
   for(const sd of[-12,12]){const p0=P(sd,BASE,206),p1=P(sd,BASE+8.5,206);if(p0&&p1){cx.strokeStyle='#c9d6e5';cx.lineWidth=Math.max(1,p0.f*.3);cx.beginPath();cx.moveTo(p0.x,p0.y);cx.lineTo(p1.x,p1.y);cx.stroke()}}
   if(a&&b&&c){cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 '+Math.max(8,Math.round((c.y-b.y)*-.75))+'px "Barlow Condensed",sans-serif';cx.fillText('BIG AIR FINAL',(a.x+b.x)/2,(a.y+c.y)/2+Math.abs(c.y-b.y)*.28);cx.textAlign='left'}}
- function course(){const zMax=Math.min(OUT+10,cam.z+230),zMin=Math.max(0,cam.z+1);const step=z=>z<cam.z+40?.8:z<cam.z+100?1.6:3;
+ function course(){const zMax=Math.min(OUT+10,cam.z+230),zMin=Math.max(0,cam.z+.35);const step=z=>z<cam.z+40?.8:z<cam.z+100?1.6:3;
   const zs=[];for(let z=zMin;z<zMax;z+=step(z))zs.push(z);zs.push(zMax);
-  for(let i=zs.length-2;i>=0;i--){const z0=zs[i],z1=zs[i+1];const h0=h(z0),h1=h(z1);if(h0===null||h1===null)continue;const w0=wid(z0),w1=wid(z1);
+  for(let i=zs.length-2;i>=0;i--){const z0=zs[i],z1=zs[i+1];const h0=h(z0),h1=h(z1);if(h0===null||h1===null){const GY=4;if(z0<GAP1&&z1>GAP0){const w0=wid(LIP)+2,fz1=Math.min(z1,GAP1);poly([P(-w0,GY,z0),P(w0,GY,z0),P(w0,GY,fz1),P(-w0,GY,fz1)],'#6f8fb3');
+      if(z1>=GAP1-.01){const hw=wid(GAP1),hk=h(GAP1);poly([P(-hw,GY,GAP1),P(hw,GY,GAP1),P(hw,hk,GAP1),P(-hw,hk,GAP1)],'#a9c2de')}}continue}const w0=wid(z0),w1=wid(z1);
    const isKick=z1<=LIP&&z0>=62,isIn=z1<=62,isLand=z0>=GAP1&&z1<=LAND1;
    // solid sides of the kicker / in-run structure
    if(z1<=LIP){for(const sd of[-1,1]){poly([P(sd*w0,h0,z0),P(sd*w1,h1,z1),P(sd*w1,BASE,z1),P(sd*w0,BASE,z0)],isKick?'#9db8d6':'rgba(60,85,115,.55)')}
@@ -629,18 +630,33 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
    const e0=P(-w0,h0,z0),e1=P(-w1,h1,z1),r0=P(w0,h0,z0),r1=P(w1,h1,z1);if(e0&&e1&&r0&&r1){cx.strokeStyle='#1f6fd1';cx.lineWidth=Math.max(1,e0.f*.12);cx.beginPath();cx.moveTo(e0.x,e0.y);cx.lineTo(e1.x,e1.y);cx.moveTo(r0.x,r0.y);cx.lineTo(r1.x,r1.y);cx.stroke()}
    if(z0<LIP&&z1>=LIP-.01){const a=P(-w1,h1,LIP),b=P(w1,h1,LIP);if(a&&b){cx.strokeStyle='#d7263d';cx.lineWidth=Math.max(2,a.f*.35);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}
    if(isLand&&Math.floor(z0/8)!==Math.floor(z1/8)){const a=P(-w0,h0,z0),b=P(w0,h0,z0);if(a&&b){cx.strokeStyle=z0<98?'rgba(215,38,61,.7)':'rgba(31,111,209,.45)';cx.lineWidth=Math.max(1,a.f*.15);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}}}}
- function skierAt(){const p=P(0,Y+.05,Z);if(!p)return;const sc=p.f/48;const inAir=st==='air';const crouch=st==='inrun'?8:inAir?10:4;
-  const face=(st==='air'||st==='done'||st==='out')?((swTake?180:0)+ang):(sw?180:0)-(swT>0?swT/.3*180*(sw?1:-1):0);
-  if(st!=='inrun'){const g=P(0,h(Z)??Y,Z);if(g&&inAir){cx.fillStyle='rgba(0,0,0,.18)';cx.beginPath();cx.ellipse(g.x,g.y,p.f*.9,p.f*.18,0,0,7);cx.fill()}}
-  skier(p.x,p.y,sc*1.4,crashed?1.2:inAir?Math.sin(ang*Math.PI/90)*.1:0,crouch,face)}
- function skier(x,y,sc,a,crouch,facing){facing=((facing||0)%360+360)%360;const front=facing>90&&facing<270;const sq=Math.max(.16,Math.abs(Math.cos(facing*Math.PI/180)));cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(sc*sq,sc);
-  cx.strokeStyle='#111';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-9,10);cx.lineTo(-11,-40);cx.moveTo(9,10);cx.lineTo(11,-40);cx.stroke();
-  cx.fillStyle='#33465e';cx.fillRect(-12,-6,8,10);cx.fillRect(4,-6,8,10);
-  cx.fillStyle='#1f2f45';cx.fillRect(-10,-24+crouch,8,18-crouch);cx.fillRect(2,-24+crouch,8,18-crouch);
-  cx.fillStyle='#d7263d';cx.beginPath();cx.roundRect?cx.roundRect(-13,-50+crouch*1.4,26,28,7):cx.rect(-13,-50+crouch*1.4,26,28);cx.fill();
-  cx.strokeStyle='#33465e';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(-12,-42+crouch);cx.lineTo(-24,-14);cx.moveTo(12,-42+crouch);cx.lineTo(24,-14);cx.stroke();
-  cx.fillStyle='#f2b632';cx.beginPath();cx.arc(0,-58+crouch*1.4,10,0,7);cx.fill();
-  if(front){cx.fillStyle='#f28c28';cx.fillRect(-9,-62+crouch*1.4,18,7);cx.fillStyle='#bfe0ff';cx.fillRect(-7,-61+crouch*1.4,14,4);cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-48+crouch*1.4);cx.lineTo(0,-24+crouch*1.4);cx.stroke()}else{cx.fillStyle='#111';cx.fillRect(-9,-60+crouch*1.4,18,4)}cx.restore()}
+ // 3D skier: built from points in metres, spun about the vertical axis and pitched with the slope, then projected
+ function skierAt(){const inAir=st==='air',out=st==='out'||st==='done';
+  const crouch=st==='inrun'||st==='idle'?1:inAir?.35:out?Math.max(.15,1-Math.min(1,landT*1.6)*.85):.3;
+  const face=(inAir||out)?((swTake?180:0)+ang):(sw?180:0)-(swT>0?swT/.35*180*(sw?1:-1):0);
+  const a=face*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+  let pitch;if(inAir)pitch=Math.atan2(-vy,vz)*.55;else{const z0=Math.max(0,Z-.8),z1=Z+.8,h0=h(z0),h1=h(z1);pitch=(h0===null||h1===null)?0:Math.atan2(h0-h1,z1-z0)}
+  const cp=Math.cos(pitch),sp=Math.sin(pitch);const roll=crashed&&out?Math.min(1.4,landT*2.2):0,cr=Math.cos(roll),sr=Math.sin(roll);
+  const T=(x,y,z)=>{let X=x*ca+z*sa,Zz=-x*sa+z*ca;let Yy=y*cp-Zz*sp;Zz=y*sp+Zz*cp;const X2=X*cr-Yy*sr,Y2=X*sr+Yy*cr;return P(X2,Y+Y2,Z+Zz)};
+  const c=crouch;
+  const gy=h(Z);if(inAir&&gy!==null){const g=P(0,gy,Z);if(g){cx.fillStyle='rgba(10,30,60,.22)';cx.beginPath();cx.ellipse(g.x,g.y,g.f*.6,g.f*.18,0,0,7);cx.fill()}}
+  const pts={};
+  for(const k of[-1,1]){const s2=k<0?'l':'r';
+   pts['st'+s2]=T(k*.13,.02,-.9);pts['sp'+s2]=T(k*.13,.02,.85);pts['tp'+s2]=T(k*.13,.12,1.05);
+   pts['bt'+s2]=T(k*.13,.12,0);pts['kn'+s2]=T(k*.16,.5-c*.18,.16+c*.16);pts['hp'+s2]=T(k*.12,.9-c*.34,-.06-c*.08);
+   pts['sh'+s2]=T(k*.21,1.42-c*.5,.06+c*.22);pts['hd'+s2]=T(k*(.3+c*.05),1.02-c*.32,.32+c*.1);pts['pl'+s2]=T(k*.38,.05,-.55)}
+  pts.head=T(0,1.66-c*.56,.12+c*.28);pts.gog=T(0,1.66-c*.56,.25+c*.28);pts.neck=T(0,1.5-c*.52,.08+c*.24);pts.pel=T(0,.9-c*.34,-.06-c*.08);
+  if(Object.values(pts).some(p=>!p))return;
+  const segs=[];const seg=(a1,b1,w,col)=>segs.push({a:pts[a1],b:pts[b1],w,col,d:(pts[a1].depth+pts[b1].depth)/2});
+  for(const s2 of['l','r']){seg('st'+s2,'sp'+s2,.07,'#111');seg('sp'+s2,'tp'+s2,.07,'#111');seg('pl'+s2,'hd'+s2,.025,'#7c8ea3');
+   seg('bt'+s2,'kn'+s2,.15,'#1f2f45');seg('kn'+s2,'hp'+s2,.17,'#1f2f45');seg('sh'+s2,'hd'+s2,.11,'#d7263d')}
+  seg('pel','neck',.36,'#d7263d');seg('shl','shr',.16,'#d7263d');
+  segs.sort((p,q)=>q.d-p.d);cx.lineCap='round';
+  const hf=pts.head.f;const drawHead=()=>{cx.fillStyle='#f2b632';cx.beginPath();cx.arc(pts.head.x,pts.head.y,hf*.15,0,7);cx.fill();
+   if(pts.gog.depth<pts.head.depth){cx.fillStyle='#f28c28';cx.beginPath();cx.ellipse(pts.gog.x,pts.gog.y,hf*.11*Math.max(.25,Math.abs(ca)),hf*.055,0,0,7);cx.fill()}};
+  let headDone=false;for(const sg of segs){if(!headDone&&sg.d<pts.head.depth){drawHead();headDone=true}cx.strokeStyle=sg.col;cx.lineWidth=Math.max(1,sg.w*(sg.a.f+sg.b.f)/2);cx.beginPath();cx.moveTo(sg.a.x,sg.a.y);cx.lineTo(sg.b.x,sg.b.y);cx.stroke()}
+  if(!headDone)drawHead();
+  for(const s2 of['l','r']){const b=pts['bt'+s2];cx.fillStyle='#33465e';cx.beginPath();cx.arc(b.x,b.y,b.f*.08,0,7);cx.fill()}}
  function meter(p){const bw=Math.min(260,W*.7),x0=(W-bw)/2,y0=H-26;cx.fillStyle='rgba(7,21,38,.8)';cx.fillRect(x0-6,y0-20,bw+12,36);
   cx.fillStyle='#1d9a5b';cx.fillRect(x0+bw*.86,y0,bw*.08,10);cx.fillStyle='#f2b632';cx.fillRect(x0+bw*.76,y0,bw*.1,10);cx.fillRect(x0+bw*.94,y0,bw*.06,10);
   cx.fillStyle='#fff';cx.fillRect(x0+bw*Math.min(1,p*.9)-2,y0-4,4,18);cx.font='700 12px Barlow,sans-serif';cx.fillText('TAP AT THE GREEN',x0,y0-7)}
@@ -657,9 +673,10 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   if(st==='idle')overlay(['Big Air',sw?'Tap to drop in — switch!':'Tap to drop in'],'Switch · tap at the lip · hold to spin · let go to land');
   if(st==='done'&&res){const L=res.crash?['Crash! '+res.why]:[(res.total>=90?'Gold-medal jump!':res.total>=75?'Great jump!':res.total>=50?'Solid jump':'Keep practising')];
    L.push(`Take-off ${res.take} · Tricks ${res.diff} (${res.rot}) · Landing ${res.land}`);L.push(`${res.total} / 100${res.best?' · new best!':''}`);overlay(L,'Tap to jump again')}}
- function camFollow(dt){const target=st==='inrun'||st==='idle'?{z:Z-11,y:Math.max(Y+5,h(Math.max(0,Z-11))+3.5),p:.58}:st==='air'?{z:Z-11,y:Y+5,p:.42+Math.min(.25,airT*.08)}:{z:Z-11,y:Y+4.5,p:.14};
-  const k=Math.min(1,dt*(st==='air'?2.2:5));cam.z+=(target.z-cam.z)*k;cam.y+=(target.y-cam.y)*k;cam.p+=(target.p-cam.p)*k}
- function takeoff(){swTake=sw;swT=0;const dtL=t-INRUN;q=Math.max(0,1-Math.abs(dtL)/0.38);if(dtL<-0.38)q=.1;st='air';Z=LIP;Y=h(LIP);const v=15+5*q,a=28*Math.PI/180;vz=v*Math.cos(a);vy=v*Math.sin(a);ang=0;airT=0;spinMsg='';spinT=0}
+ function camFollow(dt){const target=st==='inrun'||st==='idle'?{z:Z-8,y:Math.max(Y+3.6,h(Math.max(0,Z-8))+2.6),p:.55}:st==='air'?{z:Z-6.5,y:Y+2.4,p:.36+Math.min(.22,airT*.07)}:{z:Z-7,y:Y+2.6,p:.12};
+  {const gz=h(Math.max(0,target.z));if(gz!==null)target.y=Math.max(target.y,gz+2.2)}
+  const k=Math.min(1,dt*(st==='air'?3.2:5));cam.z+=(target.z-cam.z)*k;cam.y+=(target.y-cam.y)*k;cam.p+=(target.p-cam.p)*k}
+ function takeoff(){swTake=sw;swT=0;const dtL=t-INRUN;q=Math.max(0,1-Math.abs(dtL)/0.45);if(dtL<-0.45)q=.1;st='air';Z=LIP;Y=h(LIP);const v=15+5*q,a=28*Math.PI/180;vz=v*Math.cos(a);vy=v*Math.sin(a);ang=0;airT=0;spinMsg='';spinT=0}
  function land(){const a=((ang%180)+180)%180,err=Math.min(a,180-a),half=Math.floor((ang+40)/180);
   const DIFF=[0,7,14,20,26,31,36,40,44];let take=Math.round(25*q),diff=Math.min(45,DIFF[Math.min(8,half)]+(swTake?4:0)),ld=Math.max(0,Math.round(30*(1-Math.max(0,err-8)/55)));let crash=false,why='';
   const rot=(swTake?'switch ':'')+(half?String(half*180):'straight air'),landSw=((swTake?1:0)+half)%2===1;
@@ -669,18 +686,18 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   res={take,diff,land:ld,total,crash,why,rot:rot+(crash?'':landSw?', landed switch':'')+(why==='knuckled'?', knuckled':''),best};
   if(!crash)ang=Math.round(ang/180)*180;st='out';landT=0;vz=Math.max(12,vz)}
  function loop(ts){if(!['inrun','air','out'].includes(st))return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;t+=dt;swT=Math.max(0,swT-dt);
-  if(st==='inrun'){Z=LIP*Math.min(1,(t/INRUN))**1.7;Y=h(Z);if(t>INRUN+0.38)takeoff()}
-  if(st==='air'){airT+=dt;Z+=vz*dt;vy-=9.81*dt;Y+=vy*dt;
-   if(hold){const before=Math.floor(ang/180);ang+=450*dt;const now=Math.floor(ang/180);if(now>before){spinMsg=(swTake?'Switch ':'')+(now*180)+'!';spinT=1.1}}spinT=Math.max(0,spinT-dt);
+  if(st==='inrun'){Z=LIP*Math.min(1,(t/INRUN))**1.55;Y=h(Z);if(t>INRUN+0.45)takeoff()}
+  if(st==='air'){const sd=dt*.72;airT+=sd;Z+=vz*sd;vy-=9.81*sd;Y+=vy*sd;
+   if(hold){const before=Math.floor(ang/180);ang+=340*dt;const now=Math.floor(ang/180);if(now>before){spinMsg=(swTake?'Switch ':'')+(now*180)+'!';spinT=1.1}}spinT=Math.max(0,spinT-dt);
    const g=h(Z);if(Z<GAP1&&Y<16){Y=16;st='out';crashed=true;res={take:Math.round(25*q),diff:0,land:0,total:Math.round(25*q*.3),crash:true,why:'came up short',rot:'gap',best:false};saveHs('air',res.total,(x,y)=>x>y);landT=0}
    else if(g!==null&&Y<=g){Y=g;land()}}
-  if(st==='out'){landT+=dt;vz=Math.max(0,vz-(Z>LAND1?14:3)*dt);Z=Math.min(OUT-14,Z+vz*dt);Y=h(Z)??Y;if(crashed)ang+=200*dt;if(landT>1.6){st='done';draw();return}}
+  if(st==='out'){landT+=dt;const sd=dt*.8;vz=Math.max(0,vz-(Z>LAND1?9:2)*sd);Z=Math.min(OUT-14,Z+vz*sd);Y=h(Z)??Y;if(landT>2.4){st='done';draw();return}}
   camFollow(dt);draw();requestAnimationFrame(loop)}
  const doSwitch=()=>{if(st==='air'||st==='out')return;if(st==='done'){st='idle';reset()}sw=!sw;swT=.3;$('#aiSwitch').textContent=sw?'Ride forwards ⟳':'Switch ⟲';if(st!=='inrun')draw()};
  $('#aiSwitch').addEventListener('click',e=>{e.preventDefault();doSwitch()});
- const reset=()=>{Z=0;Y=h(0);ang=0;crashed=false;res=null;cam={z:-11,y:Y+5,p:.58}};
+ const reset=()=>{Z=0;Y=h(0);ang=0;crashed=false;res=null;cam={z:-8,y:Y+3.6,p:.55}};
  const begin=()=>{clearAward('air');try{getSelection().removeAllRanges()}catch(x){}reset();st='inrun';t=0;hold=false;last=performance.now();requestAnimationFrame(loop)};
- const press=()=>{if(st==='idle'||st==='done'){begin();return}if(st==='inrun'){if(t>INRUN*.55)takeoff();hold=true;return}if(st==='air')hold=true};
+ const press=()=>{if(st==='idle'||st==='done'){begin();return}if(st==='inrun'){if(t>INRUN*.6)takeoff();hold=true;return}if(st==='air')hold=true};
  const release=()=>{hold=false};
  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(x){}press()});

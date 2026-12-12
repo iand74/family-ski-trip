@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 49</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 51</p>
 </section>
 
 <!-- GAMES -->
@@ -159,6 +159,10 @@ section[hidden]{display:none}
 .gpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,150px),1fr));gap:8px;margin-top:12px}
 .gpick button{min-height:52px;padding:8px 6px;line-height:1.15;font-size:15px}
 .gback{display:flex;align-items:center;gap:6px;margin:0 0 10px;background:transparent;color:var(--blue);border:1px solid var(--line);font-size:15px;min-height:40px;padding:6px 12px}
+.gpick button[data-b]{border-left:5px solid var(--gold)!important}
+.gpick button[data-b]::after{content:attr(data-b);display:block;font-size:11px;font-weight:700;margin-top:3px;color:var(--gold)}
+.gpick button[aria-pressed=true][data-b]::after{color:#fff3c4}
+.award{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.award:empty{display:none}.award .awb{background:var(--gold);color:#1b1300}
 .gpick button[aria-pressed=false]{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .seg button[aria-pressed=false]{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .q{font:700 clamp(22px,4vw,28px) "Barlow Condensed",sans-serif;margin:8px 0 14px}
@@ -175,8 +179,9 @@ section[hidden]{display:none}
 <section id="games" class="band" hidden>
   <h2>Games for the journey</h2>
   <p class="mute">Pass the phone round. Quiz points can go straight onto the family battle board.</p>
+  <p class="mute" style="font-size:14px;margin:8px 0 0"><b style="color:var(--gold)">★ Family scores</b> games keep a live family best on every phone — and a new personal best can add points to the family battle, like the quiz.</p>
   <div class="gpick" role="group" id="gseg">
-    <button data-g="quiz">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="slalom">Slalom dash</button><button data-g="run">Avalanche escape</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava">Avalanche reflex</button>
+    <button data-g="quiz" data-b="+ Battle points">Ski quiz</button><button data-g="wyr">Would you rather</button><button data-g="scr">Word scramble</button><button data-g="bingo">Slope bingo</button><button data-g="air" data-b="★ Family scores">Big Air jump</button><button data-g="slalom" data-b="★ Family scores">Slalom dash</button><button data-g="run" data-b="★ Family scores">Avalanche escape</button><button data-g="snow">Melting snowman</button><button data-g="char">Ski charades</button><button data-g="cat">Categories</button><button data-g="ava" data-b="★ Family scores">Avalanche reflex</button>
   </div>
   <div class="card" id="g-quiz"><div id="qzBody"></div></div>
   <div class="card" id="g-wyr" hidden>
@@ -193,8 +198,9 @@ section[hidden]{display:none}
     <p class="mute">Spot it on the mountain, tap it. First to a full line shouts "BINGO" on the chairlift.</p>
     <div class="bingo" id="bingo"></div><p id="bMsg" class="cond" style="font-size:24px;color:var(--red)"></p>
   </div>
-  <style>#ruc{width:100%;height:min(46vh,380px);display:block;border-radius:14px;touch-action:none;margin-top:10px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}
-  #g-run,#g-slalom,#g-ava,#g-char,#g-snow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  <style>#aic{width:100%;height:min(56vh,480px);display:block;border-radius:14px;touch-action:none;margin-top:10px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}
+  #ruc{width:100%;height:min(46vh,380px);display:block;border-radius:14px;touch-action:none;margin-top:10px;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}
+  #g-air,#g-run,#g-slalom,#g-ava,#g-char,#g-snow{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #slc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;width:100%;height:min(52vh,460px);display:block;border-radius:14px;background:#f6fbff;touch-action:none;margin-top:10px;cursor:pointer}
   .hs{display:grid;gap:4px;margin-top:10px;font-size:15px}.hs div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
   .kb{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}.kb button{min-height:42px;padding:0;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -207,13 +213,19 @@ section[hidden]{display:none}
     <div class="row" style="justify-content:space-between"><h3>Slalom dash</h3><span class="mute" id="slMe"></span></div>
     <p class="mute" style="margin:4px 0 0">Hold the left or right side of the slope to steer. On a keyboard: ← → arrows (or A / D, or L / R), and Space to start. Ski between the gate poles, dodge the trees. Miss 3 gates or hit anything and it’s over.</p>
     <canvas id="slc" aria-label="Slalom dash game"></canvas>
-    <div class="row" style="margin-top:10px"><button class="ghost" id="slStop">End game</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="slStop">End game</button></div><div class="award" id="aw-slalom"></div>
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
+  <div class="card" id="g-air" hidden>
+    <div class="row" style="justify-content:space-between"><h3>Big Air jump</h3><span class="mute" id="aiMe"></span></div>
+    <p class="mute" style="margin:4px 0 0"><b>1.</b> On the way down, tap <b>Switch</b> to ride backwards (harder, bonus points). <b>2.</b> Tap right at the lip of the kicker to take off. <b>3.</b> In the air, <b>hold</b> to spin — every half-turn (180, 360, 540…) scores more. <b>4.</b> <b>Let go</b> in time to land forwards or switch with your skis straight. Judges score out of 100. Keyboard: Space to jump/spin, S or ↓ to switch.</p>
+    <canvas id="aic" aria-label="Big Air ski jump game"></canvas>
+    <div class="row" style="margin-top:10px"><button id="aiSwitch" style="background:var(--deep);min-width:140px">Switch ⟲</button><button class="ghost" id="aiStop">End jump</button></div><div class="award" id="aw-air"></div>
+    <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="aiHs"></div></div>
   <div class="card" id="g-run" hidden>
     <div class="row" style="justify-content:space-between"><h3>Avalanche escape</h3><span class="mute" id="ruMe"></span></div>
     <p class="mute" style="margin:4px 0 0">The avalanche is coming! Tap the slope (or press Space / ↑) to jump rocks, trees and crevasses — tap again in mid-air for a double jump. Grab the gold stars for bonus metres. It gets faster…</p>
     <canvas id="ruc" aria-label="Avalanche escape game"></canvas>
-    <div class="row" style="margin-top:10px"><button class="ghost" id="ruStop">End game</button></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="ruStop">End game</button></div><div class="award" id="aw-run"></div>
     <h3 style="margin-top:14px;font-size:19px">Family best distances</h3><div class="hs" id="ruHs"></div></div>
   <div class="card" id="g-snow" hidden>
     <div class="row" style="justify-content:space-between"><h3>Melting snowman</h3><button class="ghost" id="snNew">New word</button></div>
@@ -236,7 +248,7 @@ section[hidden]{display:none}
   <div class="card" id="g-ava" hidden>
     <div class="row" style="justify-content:space-between"><h3>Avalanche reflex</h3><span class="mute" id="avMe"></span></div>
     <p class="mute" style="margin:4px 0 0">Tap the box to start. Wait for the red AVALANCHE warning, then tap as fast as you can. Tap too early and it doesn’t count.</p>
-    <div id="avaPad" style="background:var(--deep);color:#fff">Tap to start</div>
+    <div id="avaPad" style="background:var(--deep);color:#fff">Tap to start</div><div class="award" id="aw-ava"></div>
     <h3 style="margin-top:14px;font-size:19px">Family fastest reactions</h3><div class="hs" id="avHs"></div></div>
 </section>
 
@@ -440,7 +452,7 @@ $('#packBtn').onclick=()=>{const v=$('#packAdd').value.trim();if(!v)return;pack.
 renderPack();
 
 /* games switcher */
-const G=['quiz','wyr','scr','bingo','slalom','run','snow','char','cat','ava'];
+const G=['quiz','wyr','scr','bingo','air','slalom','run','snow','char','cat','ava'];
 const showG=(g,scroll)=>{G.forEach(x=>$('#g-'+x).hidden=x!==g);$$('#gseg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===g));if(scroll)setTimeout(()=>$('#g-'+g).scrollIntoView({behavior:'smooth',block:'start'}),40)};
 $$('#gseg button').forEach(b=>b.onclick=()=>showG(b.dataset.g,true));showG('quiz');
 G.forEach(g=>{const c=$('#g-'+g);c.insertAdjacentHTML('afterbegin','<button class="gback" type="button">‹ All games</button>');
@@ -520,9 +532,15 @@ const saveHs=(game,val,better)=>{if(me===null)return false;const cur=hs[game]&&h
   hs[game]=hs[game]||{};hs[game][me]=val;renderHs();const r=typeof ref!=='undefined'?ref:null;if(r)r.child('challenge/hs/'+game+'/'+me).set(val);return true};
 function renderHs(){const row=(game,fmt,asc)=>{const g=hs[game]||{};const list=fam.map((n,i)=>({n,i,v:g[i]})).filter(x=>x.v!=null).sort((a,b)=>asc?a.v-b.v:b.v-a.v);
     return list.length?list.map((x,k)=>`<div><span>${k===0?'<b>':''}${esc(x.n)}${k===0?'</b>':''}</span><span>${esc(fmt(+x.v))}</span></div>`).join(''):'<div class="mute">No scores yet</div>'};
-  $('#slHs').innerHTML=row('slalom',v=>v+' gates',false);$('#ruHs').innerHTML=row('run',v=>v.toLocaleString()+' m',false);$('#avHs').innerHTML=row('ava',v=>v+' ms',true);
-  const who=playerName()?'Playing as '+playerName():'Pick whose phone this is (Trip tab) to save scores';$('#slMe').textContent=who;$('#ruMe').textContent=who;$('#avMe').textContent=who}
+  $('#slHs').innerHTML=row('slalom',v=>v+' gates',false);$('#ruHs').innerHTML=row('run',v=>v.toLocaleString()+' m',false);$('#aiHs').innerHTML=row('air',v=>v+' / 100',false);$('#avHs').innerHTML=row('ava',v=>v+' ms',true);
+  const who=playerName()?'Playing as '+playerName():'Pick whose phone this is (Trip tab) to save scores';$('#slMe').textContent=who;$('#ruMe').textContent=who;$('#aiMe').textContent=who;$('#avMe').textContent=who}
 renderHs();
+const BATTLE_PTS={slalom:v=>Math.round(v/3),run:v=>Math.round(v/100),ava:v=>Math.round((600-v)/40),air:v=>Math.round(v/10)};
+const GNAME={slalom:'Slalom dash',run:'Avalanche escape',ava:'Avalanche reflex',air:'Big Air'};
+function offerAward(game,val,label){const el=$('#aw-'+game);if(!el)return;el.innerHTML='';if(me===null)return;const p=Math.min(10,Math.max(1,BATTLE_PTS[game](val)));
+  el.innerHTML=`<button class="awb">Add ${p} point${p===1?'':'s'} to the family battle</button><span class="mute" style="font-size:14px">for ${esc(fam[me])}’s new best (${esc(label)})</span>`;
+  el.querySelector('button').onclick=()=>{award(me,p,GNAME[game]+' new best: '+label);el.innerHTML=`<span class="mute">Added ${p} point${p===1?'':'s'} to the battle ✓</span>`}}
+const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
 
 /* slalom dash */
 {const cv=$('#slc'),cx=cv.getContext('2d');let W=0,H=0,st='idle',x=0,steer=0,spd=0,objs=[],score=0,miss=0,nextY=0,last=0,t0=0,msg='Tap to start';
@@ -539,7 +557,7 @@ renderHs();
     cx.font='16px Barlow,sans-serif';cx.fillText(st==='over'?'Tap to go again':'Hold left or right to steer',W/2,H/2+46);cx.textAlign='left'}}
  function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
   else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}
- function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
+ function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);if(best&&score>0)offerAward('slalom',score,score+' gates');msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
  function loop(ts){if(st!=='run')return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
   objs.forEach(o=>o.y-=spd*dt);nextY-=spd*dt;if(nextY<=0){spawn();nextY=Math.max(90,150-score*1.5)}
   const sy=H*0.25;for(const o of objs){if(o.t==='tree'){if(Math.hypot(o.x-x,o.y-sy)<14)return end('Hit a tree')}
@@ -548,7 +566,7 @@ renderHs();
   objs=objs.filter(o=>o.y>-40);draw();requestAnimationFrame(loop)}
  document.addEventListener('gesturestart',e=>{if(st==='run')e.preventDefault()},{passive:false});
  document.addEventListener('selectstart',e=>{if(st==='run'||e.target.closest&&e.target.closest('#g-slalom'))e.preventDefault()});
- const start=()=>{try{getSelection().removeAllRanges()}catch(x){}keys.clear();order.length=0;ptr=0;st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
+ const start=()=>{clearAward('slalom');try{getSelection().removeAllRanges()}catch(x){}keys.clear();order.length=0;ptr=0;st='run';x=W/2;steer=0;spd=170;objs=[];score=0;miss=0;nextY=60;last=performance.now();requestAnimationFrame(loop)};
  // steering: touch/mouse and keyboard tracked separately so one can't cancel the other
  let ptr=0;const keys=new Set(),order=[];
  const LEFT=['arrowleft','a','l'],RIGHT=['arrowright','d','r'];
@@ -570,6 +588,78 @@ renderHs();
  $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='slalom')setTimeout(size,30);else halt()}));
  $('#slStop').onclick=halt;document.addEventListener('gameleave',halt);
  $$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
+
+/* big air: third-person ski jump, judged out of 100 */
+{const cv=$('#aic'),cx=cv.getContext('2d');let W=0,H=0,st='idle',t=0,last=0,q=0,airDur=0,u=0,ang=0,hold=false,res=null,popT=0,spinMsg='',spinT=0,wind=0,sw=false,swT=0,swTake=false;
+ const INRUN=3.0;
+ const size=()=>{const d=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);draw()};
+ const HZ=()=>H*0.36;
+ function sky(){const g=cx.createLinearGradient(0,0,0,HZ());g.addColorStop(0,'#0d2a4d');g.addColorStop(1,'#5d8cc2');cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  cx.fillStyle='#9dbde0';cx.beginPath();cx.moveTo(0,HZ());[[.1,.22],[.25,.12],[.4,.25],[.55,.1],[.72,.2],[.88,.08],[1,.2]].forEach(([x,y])=>cx.lineTo(W*x,HZ()-H*y*.6));cx.lineTo(W,HZ());cx.fill();
+  cx.fillStyle='#e8f1fa';cx.fillRect(0,HZ(),W,H-HZ());
+  // crowd + flags along the sides
+  for(let i=0;i<14;i++){const x=(i/13)*W,yy=HZ()+4;cx.fillStyle=['#d7263d','#1f6fd1','#f2b632','#1d9a5b'][i%4];cx.fillRect(x-2,yy,4,8)}}
+ function ramp(p){// perspective in-run: lanes converge on the horizon, stripes rush towards you
+  const bx=W*.5,top=HZ(),bot=H,wt=W*.06,wb=W*.95;cx.fillStyle='#fff';cx.beginPath();cx.moveTo(bx-wt/2,top);cx.lineTo(bx+wt/2,top);cx.lineTo(bx+wb/2,bot);cx.lineTo(bx-wb/2,bot);cx.fill();
+  cx.strokeStyle='#c9dcef';cx.lineWidth=2;for(const f of[-.25,.25]){cx.beginPath();cx.moveTo(bx+wt*f,top);cx.lineTo(bx+wb*f,bot);cx.stroke()}
+  for(let k=0;k<12;k++){const z=((k/12)+p*6)%1,yy=top+(bot-top)*z*z;const w=wt+(wb-wt)*z*z;cx.fillStyle='rgba(31,111,209,'+(.15+z*.3)+')';cx.fillRect(bx-w/2,yy,w,2+z*3)}
+  // the kicker lip coming towards you
+  const lp=Math.max(0,Math.min(1,(p-.55)/.45)),ly=top+(bot*.86-top)*lp*lp,lw=wt+(wb-wt)*lp*lp;
+  cx.fillStyle='#d7263d';cx.fillRect(bx-lw/2,ly-3,lw,5);cx.fillStyle='#fff';cx.font='700 13px Barlow,sans-serif';cx.textAlign='center';if(lp>.15)cx.fillText('LIP',bx,ly-8);cx.textAlign='left'}
+ function landing(k){// landing hill rises towards you as you come down
+  const top=HZ()+(H-HZ())*(1-k)*.9;cx.fillStyle='#fff';cx.beginPath();cx.moveTo(0,H);cx.lineTo(0,top+30);cx.quadraticCurveTo(W/2,top-10,W,top+30);cx.lineTo(W,H);cx.fill();
+  cx.strokeStyle='#9db8d6';cx.lineWidth=2;cx.setLineDash([8,10]);cx.beginPath();cx.moveTo(W*.2,H);cx.lineTo(W*.5,top+8);cx.lineTo(W*.8,H);cx.stroke();cx.setLineDash([])}
+ function skier(x,y,sc,a,crouch,facing){facing=((facing||0)%360+360)%360;const front=facing>90&&facing<270;const sq=Math.max(.16,Math.abs(Math.cos(facing*Math.PI/180)));cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(sc*sq,sc);
+  cx.strokeStyle='#111';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(-9,10);cx.lineTo(-11,-40);cx.moveTo(9,10);cx.lineTo(11,-40);cx.stroke();// skis from behind
+  cx.fillStyle='#33465e';cx.fillRect(-12,-6,8,10);cx.fillRect(4,-6,8,10);// boots
+  cx.fillStyle='#1f2f45';cx.fillRect(-10,-24+crouch,8,18-crouch);cx.fillRect(2,-24+crouch,8,18-crouch);// legs
+  cx.fillStyle='#d7263d';cx.beginPath();cx.roundRect?cx.roundRect(-13,-50+crouch*1.4,26,28,7):cx.rect(-13,-50+crouch*1.4,26,28);cx.fill();// jacket
+  cx.strokeStyle='#33465e';cx.lineWidth=2.5;cx.beginPath();cx.moveTo(-12,-42+crouch);cx.lineTo(-24,-14);cx.moveTo(12,-42+crouch);cx.lineTo(24,-14);cx.stroke();// poles
+  cx.fillStyle='#f2b632';cx.beginPath();cx.arc(0,-58+crouch*1.4,10,0,7);cx.fill();
+  if(front){cx.fillStyle='#f28c28';cx.fillRect(-9,-62+crouch*1.4,18,7);cx.fillStyle='#bfe0ff';cx.fillRect(-7,-61+crouch*1.4,14,4);cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,-48+crouch*1.4);cx.lineTo(0,-24+crouch*1.4);cx.stroke()}else{cx.fillStyle='#111';cx.fillRect(-9,-60+crouch*1.4,18,4)}cx.restore()}
+ function meter(p){// take-off timing bar
+  const bw=Math.min(260,W*.7),x0=(W-bw)/2,y0=H-26;cx.fillStyle='rgba(13,42,77,.75)';cx.fillRect(x0-6,y0-6,bw+12,22);
+  cx.fillStyle='#1d9a5b';cx.fillRect(x0+bw*.9-bw*.04,y0,bw*.08,10);cx.fillStyle='#f2b632';cx.fillRect(x0+bw*.8,y0,bw*.1-bw*.04,10);cx.fillRect(x0+bw*.94,y0,bw*.06,10);
+  cx.fillStyle='#fff';cx.fillRect(x0+bw*Math.min(1,p*.9/1)-2,y0-4,4,18);cx.font='700 12px Barlow,sans-serif';cx.fillText('TAP AT THE GREEN',x0,y0-10)}
+ function overlay(lines,sub){cx.fillStyle='rgba(13,42,77,.88)';const h=40+lines.length*30;cx.fillRect(0,H/2-h/2,W,h+20);cx.fillStyle='#fff';cx.textAlign='center';
+  lines.forEach((l,i)=>{let f=i===0?32:i===lines.length-1&&res?26:18;cx.font=(i===0||i===lines.length-1?'800 ':'600 ')+f+'px "Barlow Condensed",sans-serif';while(cx.measureText(l).width>W-24&&f>12){f--;cx.font='800 '+f+'px "Barlow Condensed",sans-serif'}cx.fillText(l,W/2,H/2-h/2+34+i*30)});
+  cx.font='15px Barlow,sans-serif';cx.fillText(sub,W/2,H/2+h/2+8);cx.textAlign='left'}
+ function draw(){if(!W)return;sky();
+  if(st==='idle'||st==='inrun'){const p=st==='inrun'?Math.min(1.12,t/INRUN):0;ramp(Math.min(1,(p)**1.6));const fc=(sw?180:0)-(swT>0?swT/.3*180*(sw?1:-1):0);skier(W/2,H*.8,1.25,0,st==='inrun'?8:0,fc);if(st==='inrun')meter(p);
+    cx.fillStyle='#fff';cx.font='800 20px "Barlow Condensed",sans-serif';cx.textAlign='center';cx.fillText(sw?'RIDING SWITCH':'RIDING FORWARDS',W/2,30);cx.textAlign='left';
+    if(st==='idle')overlay(['Big Air',sw?'Tap to drop in — switch!':'Tap to drop in'],'Switch on the way down · tap at the lip · hold to spin');}
+  else{const k=st==='air'?u:1;landing(k);const hgt=Math.sin(Math.PI*Math.min(1,k))*(H*.42)*(.45+.55*q);const sy=H*.78-hgt;const fa=st==='done'&&res?(res.crash?(swTake?180:0)+ang:Math.round(((swTake?180:0)+ang)/180)*180):(swTake?180:0)+ang;skier(W/2,sy,1.1-k*.15,st==='done'&&res&&res.crash?.9:Math.sin(ang*Math.PI/90)*.12,st==='air'?10:0,fa);
+    cx.fillStyle='rgba(0,0,0,.12)';cx.beginPath();cx.ellipse(W/2,H*.86,24*(1-hgt/H),5,0,0,7);cx.fill();
+    if(st==='air'){cx.fillStyle='#fff';cx.font='800 22px "Barlow Condensed",sans-serif';cx.textAlign='center';cx.fillText(hold?'SPINNING… let go to land':'Hold to spin',W/2,34);
+      if(spinT>0){cx.fillStyle='rgba(242,182,50,'+Math.min(1,spinT)+')';cx.font='800 34px "Barlow Condensed",sans-serif';cx.fillText(spinMsg,W/2,74)}cx.textAlign='left'}
+    if(st==='done'&&res){const L=res.crash?['Crash! '+res.why]:[(res.total>=90?'Gold-medal jump!':res.total>=75?'Great jump!':res.total>=50?'Solid jump':'Keep practising')];
+      L.push(`Take-off ${res.take} · Tricks ${res.diff} (${res.rot}) · Landing ${res.land}`);L.push(`${res.total} / 100${res.best?' · new best!':''}`);overlay(L,'Tap to jump again')}}}
+ function takeoff(){swTake=sw;swT=0;const dtL=t-INRUN;q=Math.max(0,1-Math.abs(dtL)/0.38);if(dtL<-0.38)q=.1;st='air';u=0;ang=0;airDur=1.35+1.25*q;popT=0;spinMsg='';spinT=0}
+ function land(){const a=((ang%180)+180)%180,err=Math.min(a,180-a),half=Math.floor((ang+40)/180);
+  const DIFF=[0,7,14,20,26,31,36,40,44];let take=Math.round(25*q),diff=Math.min(45,DIFF[Math.min(8,half)]+(swTake?4:0)),ld=Math.max(0,Math.round(30*(1-Math.max(0,err-8)/55)));let crash=false,why='';
+  const rot=(swTake?'switch ':'')+(half?String(half*180):'straight air'),landSw=((swTake?1:0)+half)%2===1;
+  if(hold){crash=true;why='still spinning on landing'}else if(err>70){crash=true;why='landed sideways'}
+  if(crash){ld=0;diff=Math.round(diff*.3)}const total=Math.min(100,take+diff+ld);
+  const best=saveHs('air',total,(x,y)=>x>y);if(best&&total>0)offerAward('air',total,total+' / 100');res={take,diff,land:ld,total,crash,why,rot:rot+(crash?'':landSw?', landed switch':''),best};st='done';draw()}
+ function loop(ts){if(st!=='inrun'&&st!=='air')return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;t+=dt;
+  swT=Math.max(0,swT-dt);if(st==='inrun'&&t>INRUN+0.38)takeoff();
+  if(st==='air'){u+=dt/airDur;if(hold){const before=Math.floor(ang/180);ang+=500*dt;const now=Math.floor(ang/180);if(now>before){spinMsg=(swTake?'Switch ':'')+(now*180)+'!';spinT=1.1}}spinT=Math.max(0,spinT-dt);if(u>=1){u=1;land();return}}
+  draw();requestAnimationFrame(loop)}
+ const doSwitch=()=>{if(st==='air')return;if(st==='done'){st='idle'}sw=!sw;swT=.3;$('#aiSwitch').textContent=sw?'Ride forwards ⟳':'Switch ⟲';if(st!=='inrun')draw()};
+ $('#aiSwitch').addEventListener('click',e=>{e.preventDefault();doSwitch()});
+ const begin=()=>{clearAward('air');try{getSelection().removeAllRanges()}catch(x){}st='inrun';t=0;res=null;hold=false;last=performance.now();requestAnimationFrame(loop)};
+ const press=()=>{if(st==='idle'||st==='done'){begin();return}if(st==='inrun'){if(t>INRUN*.55)takeoff();hold=true;return}if(st==='air')hold=true};
+ const release=()=>{hold=false};
+ ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+ cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(x){}press()});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,release));
+ document.addEventListener('keydown',e=>{if($('#g-air').hidden||$('#games').hidden)return;const k=e.key.toLowerCase();if((k==='s'||k==='arrowdown')&&!e.repeat){e.preventDefault();doSwitch();return}if(k===' '||k==='arrowup'||k==='w'||k==='enter'){e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement!==document.body&&document.activeElement!==cv)document.activeElement.blur();press()}});
+ document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k===' '||k==='arrowup'||k==='w'||k==='enter')release()});
+ document.addEventListener('selectstart',e=>{if(st==='inrun'||st==='air')e.preventDefault()});
+ new ResizeObserver(()=>{if(!$('#g-air').hidden)size()}).observe(cv);
+ const halt=()=>{hold=false;if(st==='inrun'||st==='air'){st='idle';draw()}};
+ $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='air')setTimeout(size,30);else halt()}));
+ $('#aiStop').onclick=halt;document.addEventListener('gameleave',halt);$$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
 
 /* avalanche escape: side-on endless runner */
 {const cv=$('#ruc'),cx=cv.getContext('2d');let W=0,H=0,st='idle',msg='Tap to start',last=0,T=0;
@@ -601,7 +691,7 @@ renderHs();
   if(r<.42)o={t:'rock',w:26+Math.random()*18,h:(16+Math.random()*12)*sc};else if(r<.78)o={t:'tree',w:30,h:(44+Math.random()*16)*sc};else o={t:'gap',w:48+Math.random()*30*sc,h:0};
   o.x=W+20;obs.push(o);if(Math.random()<.5)stars.push({x:W+20+o.w/2,y:-(70+Math.random()*50),got:false});
   gapNext=Math.max(spd*.55,240+Math.random()*260-dist/60)}
- function end(why){st='over';const m=Math.floor(dist+bonus);const best=saveHs('run',m,(a,b)=>a>b);msg=why+'\n'+m.toLocaleString()+' m'+(best&&m>0?' · new best!':'');draw()}
+ function end(why){st='over';const m=Math.floor(dist+bonus);const best=saveHs('run',m,(a,b)=>a>b);if(best&&m>0)offerAward('run',m,m.toLocaleString()+' m');msg=why+'\n'+m.toLocaleString()+' m'+(best&&m>0?' · new best!':'');draw()}
  function loop(ts){if(st!=='run')return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;T+=dt*1000;spd+=9*dt;dist+=spd*dt/12;
   vy+=2300*dt;y+=vy*dt;const overGap=obs.some(o=>o.t==='gap'&&PX()+6>o.x+6&&PX()-6<o.x+o.w-6);
   if(y>=0&&!overGap){y=0;vy=0;jumps=0}if(y>40)return end('Fell into a crevasse');
@@ -612,7 +702,7 @@ renderHs();
   av=Math.max(6,Math.min(PX()-60,22+Math.sin(T/700)*12));if(Math.random()<.5)parts.push({x:av+Math.random()*30,y:G()-Math.random()*H*.45,r:2+Math.random()*4,vx:60+Math.random()*80});
   parts.forEach(p=>{p.x+=p.vx*dt;p.r*=.985});parts=parts.filter(p=>p.x<PX()-10&&p.r>.6).slice(-60);
   draw();requestAnimationFrame(loop)}
- const start=()=>{try{getSelection().removeAllRanges()}catch(x){}st='run';y=0;vy=0;jumps=0;spd=300;dist=0;bonus=0;obs=[];stars=[];parts=[];gapNext=380;T=0;last=performance.now();requestAnimationFrame(loop)};
+ const start=()=>{clearAward('run');try{getSelection().removeAllRanges()}catch(x){}st='run';y=0;vy=0;jumps=0;spd=300;dist=0;bonus=0;obs=[];stars=[];parts=[];gapNext=380;T=0;last=performance.now();requestAnimationFrame(loop)};
  const jump=()=>{if(st!=='run'){start();return}if(jumps<2){vy=jumps?-640:-760;jumps++;}};
  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});jump()});
@@ -658,9 +748,9 @@ renderHs();
  ['touchstart','touchend','gesturestart','dblclick'].forEach(n=>pad.addEventListener(n,e=>e.preventDefault(),{passive:false}));
  const set=(bg,txt)=>{pad.style.background=bg;pad.innerHTML=txt};
  pad.addEventListener('pointerdown',e=>{e.preventDefault();
-   if(st==='idle'||st==='done'){st='wait';set('#1b4f8a','Wait for it…');to=setTimeout(()=>{st='go';t0=performance.now();set('#d7263d','AVALANCHE!<br>TAP NOW')},1500+Math.random()*3500);return}
+   if(st==='idle'||st==='done'){clearAward('ava');st='wait';set('#1b4f8a','Wait for it…');to=setTimeout(()=>{st='go';t0=performance.now();set('#d7263d','AVALANCHE!<br>TAP NOW')},1500+Math.random()*3500);return}
    if(st==='wait'){clearTimeout(to);st='done';set('#555','Too early!<br><span style="font-size:18px">Tap to try again</span>');return}
-   if(st==='go'){const ms=Math.round(performance.now()-t0);st='done';const best=saveHs('ava',ms,(a,b)=>a<b);
+   if(st==='go'){const ms=Math.round(performance.now()-t0);st='done';const best=saveHs('ava',ms,(a,b)=>a<b);if(best)offerAward('ava',ms,ms+' ms');
      set('#1d9a5b',ms+' ms'+(best?'<br><span style="font-size:20px">New personal best!</span>':'')+'<br><span style="font-size:18px">Tap to go again</span>')}});}
 
 /* battle */
@@ -717,7 +807,7 @@ $('#names').addEventListener('input',pushNames);
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
     $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
-  r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava','run'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
+  r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava','run','air'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
   r.child('challenge/statsBase').on('value',s=>{const v=s.val();stBase=v&&typeof v.at==='string'?v:null;save('stBase',stBase);if(typeof renderSt==='function'&&SW)renderSt()});

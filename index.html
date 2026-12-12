@@ -82,6 +82,7 @@ nav.tabs button[aria-selected=true]{color:var(--blue);font-weight:700;background
 nav.tabs button[aria-selected=true]::before{content:'';position:absolute;top:0;left:18%;right:18%;height:4px;border-radius:0 0 4px 4px;background:var(--blue)}
 nav.tabs i{width:14px;height:14px;display:block;border-radius:3px}
 section[hidden]{display:none}
+.secret{margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}.secret b{font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.04em}.secret button{min-height:36px;padding:4px 12px;font-size:14px}
 .mapmode .hero,.mapmode .meetBar{display:none!important}.mapmode #map{padding-top:12px}.mapmode #map>h2{display:none}.mapmode #map>.card:first-of-type{margin-top:0;padding:12px}
 </style>
 <nav class="tabs" role="tablist">
@@ -120,6 +121,7 @@ section[hidden]{display:none}
     <div class="card">
       <h3>The family</h3>
       <p id="meLine" style="font-weight:600;margin:6px 0 0"></p>
+      <div class="secret" id="pinShow" hidden>Admin PIN: <b data-s="pin">•••••</b> <button type="button" class="ghost" data-t="pin">Show</button></div>
       <p class="mute">Names used in games and the points battle. Only the admin can change them.</p>
       <div class="names" id="names"></div>
 
@@ -130,7 +132,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 46</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 47</p>
 </section>
 
 <!-- GAMES -->
@@ -337,7 +339,8 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
       <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
       <div class="row"><input id="famPass" type="password" autocomplete="off" autocapitalize="off" style="flex:1"><button type="submit">Save</button></div></form>
     <div class="fam" id="famList"></div>
-    <button class="ghost" id="passChange" style="margin-top:10px">Change family password on this phone</button></div>
+    <button class="ghost" id="passChange" style="margin-top:10px">Change family password on this phone</button>
+    <div class="secret" id="famShow" hidden>Family password: <b data-s="fam">•••••</b> <button type="button" class="ghost" data-t="fam">Show</button></div></div>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -366,16 +369,21 @@ let me=load('me',null);
 const PIN_HASH='c17d2ec8c2a1c9eadc979e91754059df46842116838439192be05ab5575ab64e';
 const sha=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 let adm=load('adm',false);
-const pickMe=(i,a)=>{me=i;save('me',me);adm=a;save('adm',a);$('#meSheet').hidden=true;renderMe();renderNames()};
+const pickMe=(i,a)=>{if(!a)try{localStorage.removeItem('ski_adminPin')}catch(x){}me=i;save('me',me);adm=a;save('adm',a);$('#meSheet').hidden=true;renderMe();renderNames()};
 const askMe=()=>{$('#pinBox').hidden=true;$('#meBtns').hidden=false;$('#meBtns').innerHTML=fam.map((n,i)=>`<button data-i="${i}">${esc(n)}${i===0?' (admin)':''}</button>`).join('');
   $$('#meBtns button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i!==0)return pickMe(i,false);
     $('#meBtns').hidden=true;$('#pinBox').hidden=false;$('#pinWho').textContent=fam[0];$('#pinMsg').textContent='';$('#pinIn').value='';setTimeout(()=>$('#pinIn').focus(),50)});
   $('#meSheet').hidden=false};
 $('#pinBox').onsubmit=async e=>{e.preventDefault();let h='';try{h=await sha('ski:'+(window.SKI_FAMILY_CODE||'')+':'+$('#pinIn').value)}catch(x){}
-  if(h===PIN_HASH)pickMe(0,true);else{$('#pinMsg').textContent='Wrong PIN.';$('#pinIn').value=''}};
+  if(h===PIN_HASH){save('adminPin',$('#pinIn').value);pickMe(0,true);}else{$('#pinMsg').textContent='Wrong PIN.';$('#pinIn').value=''}};
 $('#pinBack').onclick=askMe;
 const isAdmin=()=>me===0&&adm===true;
-const renderMe=()=>{$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
+const SECRETS={pin:()=>load('adminPin','')||'(enter it once more via Change → Ian to show it here)',fam:()=>load('famPass','')||'(not set on this phone yet)'};
+function renderSecrets(){const ad=typeof isAdmin==='function'&&isAdmin();$('#pinShow').hidden=!ad;$('#famShow').hidden=!ad||!load('famPass','');
+  $$('.secret b').forEach(b=>{b.textContent='•••••';b.dataset.open=''});$$('.secret button').forEach(x=>x.textContent='Show')}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.secret button');if(!t||!isAdmin())return;const b=t.parentElement.querySelector('b');
+  const open=b.dataset.open==='1';b.textContent=open?'•••••':SECRETS[t.dataset.t]();b.dataset.open=open?'':'1';t.textContent=open?'Show':'Hide'});
+const renderMe=()=>{setTimeout(renderSecrets,0);$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
   $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
@@ -766,7 +774,7 @@ const fbRef=()=>typeof ref!=='undefined'?ref:null;
 const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
 $('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
-$('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
+$('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;renderSecrets();$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
 async function sendLoc(){const r=fbRef();if(!r||me===null)return;if(!load('famPass','')){needPass();return}
   try{const p=await here();const e=await enc(p);if(e)await r.child('challenge/loc/'+me).set({...e,t:Date.now()})}catch(x){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Couldn’t get your location — check location is allowed for this app.</p>')}}
 async function readLocs(){locs={};const keyed=!!load('famPass','');

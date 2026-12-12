@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 53</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 54</p>
 </section>
 
 <!-- GAMES -->
@@ -217,7 +217,7 @@ section[hidden]{display:none}
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
   <div class="card" id="g-air" hidden>
     <div class="row" style="justify-content:space-between"><h3>Big Air jump</h3><span class="mute" id="aiMe"></span></div>
-    <p class="mute" style="margin:4px 0 0"><b>1.</b> On the way down, tap <b>Switch</b> to ride backwards (harder, bonus points). <b>2.</b> Tap right at the lip of the kicker to take off. <b>3.</b> In the air, <b>hold</b> to spin — every half-turn (180, 360, 540…) scores more. <b>4.</b> <b>Let go</b> in time to land forwards or switch with your skis straight. Judges score out of 100. Keyboard: Space to jump/spin, S or ↓ to switch.</p>
+    <p class="mute" style="margin:4px 0 0"><b>1.</b> Tap <b>Switch</b> on the way down to ride backwards (bonus points). <b>2.</b> Tap right at the lip to take off. <b>3.</b> In the air, hold the <b>left side to spin</b> and the <b>right side to flip</b> — a backflip riding forwards, a front flip riding switch. Hold both for a <b>cork</b>. <b>4.</b> <b>Let go</b> in time to land the right way up with your skis straight. Judges score out of 100. Keyboard: Space = jump/spin, F = flip, S = switch.</p>
     <canvas id="aic" aria-label="Big Air ski jump game"></canvas>
     <div class="row" style="margin-top:10px"><button id="aiSwitch" style="background:var(--deep);min-width:140px">Switch ⟲</button><button class="ghost" id="aiStop">End jump</button></div><div class="award" id="aw-air"></div>
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="aiHs"></div></div>
@@ -558,7 +558,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
  function spawn(){const y=H+30;if(Math.random()<.55){const g=Math.max(56,100-score*2);objs.push({t:'gate',x:g/2+20+Math.random()*(W-g-40),y,g,c:objs.filter(o=>o.t==='gate').length%2?'#1f6fd1':'#d7263d',done:false})}
   else{const n=1+Math.floor(Math.random()*Math.min(3,1+score/6));for(let i=0;i<n;i++)objs.push({t:'tree',x:15+Math.random()*(W-30),y:y+Math.random()*40})}}
  function end(why){st='over';const best=saveHs('slalom',score,(a,b)=>a>b);if(best&&score>0)offerAward('slalom',score,score+' gates');msg=why+'\n'+score+' gate'+(score===1?'':'s')+(best&&score>0?' · new best!':'');draw()}
- function loop(ts){if(st!=='run')return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
+ function loop(ts){if(st!=='run')return;const dt=Math.max(0,Math.min(.05,(ts-last)/1000||0));last=ts;t0+=dt*1000;spd+=7*dt;x=Math.max(10,Math.min(W-10,x+steer*(170+spd*.45)*dt));
   objs.forEach(o=>o.y-=spd*dt);nextY-=spd*dt;if(nextY<=0){spawn();nextY=Math.max(90,150-score*1.5)}
   const sy=H*0.25;for(const o of objs){if(o.t==='tree'){if(Math.hypot(o.x-x,o.y-sy)<14)return end('Hit a tree')}
     else{if(Math.abs(o.y-sy)<8&&(Math.abs(x-(o.x-o.g/2))<6||Math.abs(x-(o.x+o.g/2))<6))return end('Hit a pole');
@@ -591,6 +591,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
 
 /* big air: 3D chase-camera ski jump (in-run, kicker, air, landing hill, outrun), judged out of 100 */
 {const cv=$('#aic'),cx=cv.getContext('2d');let W=0,H=0,st='idle',t=0,last=0,q=0,hold=false,res=null,spinMsg='',spinT=0,sw=false,swT=0,swTake=false;
+ let fl=0,holdS=false,holdF=false,keyS=false,keyF=false;const ptrs=new Map();
  let Z=0,Y=0,vz=0,vy=0,ang=0,airT=0,landT=0,landZ=0,crashed=false,cam={z:-9,y:54,p:.42};
  const INRUN=4.2,LIP=72,GAP0=72,GAP1=84,LAND0=92,LAND1=140,OUT=232,BASE=-16;
  // course height profile (metres) along the course
@@ -637,7 +638,8 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   const a=face*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
   let pitch;if(inAir)pitch=Math.atan2(-vy,vz)*.55;else{const z0=Math.max(0,Z-.8),z1=Z+.8,h0=h(z0),h1=h(z1);pitch=(h0===null||h1===null)?0:Math.atan2(h0-h1,z1-z0)}
   const cp=Math.cos(pitch),sp=Math.sin(pitch);const roll=crashed&&out?Math.min(1.4,landT*2.2):0,cr=Math.cos(roll),sr=Math.sin(roll);
-  const T=(x,y,z)=>{let X=x*ca+z*sa,Zz=-x*sa+z*ca;let Yy=y*cp-Zz*sp;Zz=y*sp+Zz*cp;const X2=X*cr-Yy*sr,Y2=X*sr+Yy*cr;return P(X2,Y+Y2,Z+Zz)};
+  const fr=(inAir||out)&&!crashed?fl*Math.PI/180:0,cf=Math.cos(fr),sf=Math.sin(fr);
+  const T=(x,y,z)=>{let X=x*ca+z*sa,Zz=-x*sa+z*ca;let yc=y-.9;let Yy=yc*cf+Zz*sf+.9;Zz=-yc*sf+Zz*cf;const yy0=Yy;Yy=yy0*cp-Zz*sp;Zz=yy0*sp+Zz*cp;const X2=X*cr-Yy*sr,Y2=X*sr+Yy*cr;return P(X2,Y+Y2,Z+Zz)};
   const c=crouch;
   const gy=h(Z);if(inAir&&gy!==null){const g=P(0,gy,Z);if(g){cx.fillStyle='rgba(10,30,60,.22)';cx.beginPath();cx.ellipse(g.x,g.y,g.f*.6,g.f*.18,0,0,7);cx.fill()}}
   const pts={};
@@ -665,7 +667,8 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   let sf=15;cx.font=sf+'px Barlow,sans-serif';while(cx.measureText(sub).width>W-20&&sf>10){sf--;cx.font=sf+'px Barlow,sans-serif'}cx.fillText(sub,W/2,H/2+hh/2+8);cx.textAlign='left'}
  function hud(){cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 20px "Barlow Condensed",sans-serif';
   if(st==='inrun'||st==='idle')cx.fillText(sw?'RIDING SWITCH':'RIDING FORWARDS',W/2,28);
-  if(st==='air'){cx.fillText(hold?'SPINNING… let go to land':'Hold to spin',W/2,28);if(spinT>0){cx.fillStyle='rgba(242,182,50,'+Math.min(1,spinT)+')';cx.font='800 34px "Barlow Condensed",sans-serif';cx.fillText(spinMsg,W/2,68)}
+  if(st==='inrun'||st==='air'){cx.font='700 13px Barlow,sans-serif';cx.fillStyle=holdS?'rgba(242,182,50,.95)':'rgba(255,255,255,.55)';cx.fillText('◀ HOLD: SPIN',W*.22,H*.62);cx.fillStyle=holdF?'rgba(242,182,50,.95)':'rgba(255,255,255,.55)';cx.fillText((swTake||(st==='inrun'&&sw)?'FRONT':'BACK')+' FLIP: HOLD ▶',W*.78,H*.62);cx.font='800 20px "Barlow Condensed",sans-serif';cx.fillStyle='#fff'}
+  if(st==='air'){cx.fillText(holdS||holdF?(holdS&&holdF?'CORKING…':holdF?'FLIPPING…':'SPINNING…')+' let go to land':'Left: spin · Right: flip',W/2,28);if(spinT>0){cx.fillStyle='rgba(242,182,50,'+Math.min(1,spinT)+')';cx.font='800 34px "Barlow Condensed",sans-serif';cx.fillText(spinMsg,W/2,68)}
     cx.fillStyle='rgba(255,255,255,.8)';cx.font='600 14px Barlow,sans-serif';cx.fillText(Math.max(0,Math.round(Y-(h(Z)??Y)))+' m above the landing',W/2,H-14)}
   cx.textAlign='left'}
  function draw(){if(!W)return;scene();stands();banner();course();skierAt();hud();
@@ -673,22 +676,26 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   if(st==='idle')overlay(['Big Air',sw?'Tap to drop in — switch!':'Tap to drop in'],'Switch · tap at the lip · hold to spin · let go to land');
   if(st==='done'&&res){const L=res.crash?['Crash! '+res.why]:[(res.total>=90?'Gold-medal jump!':res.total>=75?'Great jump!':res.total>=50?'Solid jump':'Keep practising')];
    L.push(`Take-off ${res.take} · Tricks ${res.diff} (${res.rot}) · Landing ${res.land}`);L.push(`${res.total} / 100${res.best?' · new best!':''}`);overlay(L,'Tap to jump again')}}
- function camFollow(dt){const target=st==='inrun'||st==='idle'?{z:Z-8,y:Math.max(Y+3.6,h(Math.max(0,Z-8))+2.6),p:.55}:st==='air'?{z:Z-6.5,y:Y+2.4,p:.36+Math.min(.22,airT*.07)}:{z:Z-7,y:Y+2.6,p:.12};
+ function camFollow(dt){const target=st==='inrun'||st==='idle'?{z:Z-8,y:Math.max(Y+3.6,h(Math.max(0,Z-8))+2.6),p:.55}:st==='air'?{z:Z-7,y:Y+2.2,p:.2+Math.min(.3,airT*.1)}:{z:Z-7,y:Y+2.6,p:.12};
   {const gz=h(Math.max(0,target.z));if(gz!==null)target.y=Math.max(target.y,gz+2.2)}
   const k=Math.min(1,dt*(st==='air'?3.2:5));cam.z+=(target.z-cam.z)*k;cam.y+=(target.y-cam.y)*k;cam.p+=(target.p-cam.p)*k}
- function takeoff(){swTake=sw;swT=0;const dtL=t-INRUN;q=Math.max(0,1-Math.abs(dtL)/0.45);if(dtL<-0.45)q=.1;st='air';Z=LIP;Y=h(LIP);const v=15+5*q,a=28*Math.PI/180;vz=v*Math.cos(a);vy=v*Math.sin(a);ang=0;airT=0;spinMsg='';spinT=0}
+ function takeoff(){swTake=sw;swT=0;const dtL=t-INRUN;q=Math.max(0,1-Math.abs(dtL)/0.45);if(dtL<-0.45)q=.1;st='air';Z=LIP;Y=h(LIP);const v=15+5*q,a=28*Math.PI/180;vz=v*Math.cos(a);vy=v*Math.sin(a);ang=0;fl=0;airT=0;spinMsg='';spinT=0}
  function land(){const a=((ang%180)+180)%180,err=Math.min(a,180-a),half=Math.floor((ang+40)/180);
-  const DIFF=[0,7,14,20,26,31,36,40,44];let take=Math.round(25*q),diff=Math.min(45,DIFF[Math.min(8,half)]+(swTake?4:0)),ld=Math.max(0,Math.round(30*(1-Math.max(0,err-8)/55)));let crash=false,why='';
-  const rot=(swTake?'switch ':'')+(half?String(half*180):'straight air'),landSw=((swTake?1:0)+half)%2===1;
-  if(hold){crash=true;why='still spinning on landing'}else if(err>70){crash=true;why='landed sideways'}else if(Z<98){ld=Math.max(0,ld-8);why='knuckled'}
+  const fa=((fl%360)+360)%360,ferr=Math.min(fa,360-fa),nf=Math.floor((fl+70)/360);
+  const DIFF=[0,7,14,20,26,31,36,40,44],FLIP=[0,13,23,31];let take=Math.round(25*q),diff=Math.min(45,DIFF[Math.min(8,half)]+FLIP[Math.min(3,nf)]+(swTake?4:0)+(nf&&half?3:0));
+  const worst=Math.max(err,ferr*0.8);let ld=Math.max(0,Math.round(30*(1-Math.max(0,worst-8)/55)));let crash=false,why='';
+  const flipName=nf?(['','','double ','triple '][Math.min(3,nf)]+(swTake?'front flip':'backflip')):'';
+  const rot=(swTake?'switch ':'')+(nf&&half?'cork '+half*180+(nf>1?' ×'+nf:''):nf?flipName:half?String(half*180):'straight air'),landSw=((swTake?1:0)+half)%2===1;
+  if(holdS||holdF){crash=true;why=holdF?'still flipping on landing':'still spinning on landing'}else if(ferr>75){crash=true;why=ferr>130?'landed on your head':'landed on your back'}else if(err>70){crash=true;why='landed sideways'}else if(Z<98){ld=Math.max(0,ld-8);why='knuckled'}
   if(crash){ld=0;diff=Math.round(diff*.3)}const total=Math.min(100,take+diff+ld);crashed=crash;
   const best=saveHs('air',total,(x,y)=>x>y);if(best&&total>0)offerAward('air',total,total+' / 100');
   res={take,diff,land:ld,total,crash,why,rot:rot+(crash?'':landSw?', landed switch':'')+(why==='knuckled'?', knuckled':''),best};
-  if(!crash)ang=Math.round(ang/180)*180;st='out';landT=0;vz=Math.max(12,vz)}
- function loop(ts){if(!['inrun','air','out'].includes(st))return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;t+=dt;swT=Math.max(0,swT-dt);
-  if(st==='inrun'){Z=LIP*Math.min(1,(t/INRUN))**1.55;Y=h(Z);if(t>INRUN+0.45)takeoff()}
+  if(!crash){ang=Math.round(ang/180)*180;fl=Math.round(fl/360)*360}st='out';landT=0;vz=Math.max(12,vz)}
+ function loop(ts){if(!['inrun','air','out'].includes(st))return;const dt=Math.max(0,Math.min(.04,(ts-last)/1000||0));last=ts;t+=dt;swT=Math.max(0,swT-dt);
+  if(st==='inrun'){Z=LIP*Math.min(1,Math.max(0,t/INRUN))**1.55;Y=h(Z);if(t>INRUN+0.45)takeoff()}
   if(st==='air'){const sd=dt*.72;airT+=sd;Z+=vz*sd;vy-=9.81*sd;Y+=vy*sd;
-   if(hold){const before=Math.floor(ang/180);ang+=340*dt;const now=Math.floor(ang/180);if(now>before){spinMsg=(swTake?'Switch ':'')+(now*180)+'!';spinT=1.1}}spinT=Math.max(0,spinT-dt);
+   if(holdS){const before=Math.floor(ang/180);ang+=340*dt;const now=Math.floor(ang/180);if(now>before){spinMsg=(swTake?'Switch ':'')+(holdF?'cork ':'')+(now*180)+'!';spinT=1.1}}
+   if(holdF){const before=Math.floor((fl+20)/360);fl+=300*dt;const now=Math.floor((fl+20)/360);if(now>before){spinMsg=(['','','Double ','Triple '][Math.min(3,now)])+(swTake?'front flip!':'backflip!');spinT=1.3}}spinT=Math.max(0,spinT-dt);
    const g=h(Z);if(Z<GAP1&&Y<16){Y=16;st='out';crashed=true;res={take:Math.round(25*q),diff:0,land:0,total:Math.round(25*q*.3),crash:true,why:'came up short',rot:'gap',best:false};saveHs('air',res.total,(x,y)=>x>y);landT=0}
    else if(g!==null&&Y<=g){Y=g;land()}}
   if(st==='out'){landT+=dt;const sd=dt*.8;vz=Math.max(0,vz-(Z>LAND1?9:2)*sd);Z=Math.min(OUT-14,Z+vz*sd);Y=h(Z)??Y;if(landT>2.4){st='done';draw();return}}
@@ -696,17 +703,19 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
  const doSwitch=()=>{if(st==='air'||st==='out')return;if(st==='done'){st='idle';reset()}sw=!sw;swT=.3;$('#aiSwitch').textContent=sw?'Ride forwards ⟳':'Switch ⟲';if(st!=='inrun')draw()};
  $('#aiSwitch').addEventListener('click',e=>{e.preventDefault();doSwitch()});
  const reset=()=>{Z=0;Y=h(0);ang=0;crashed=false;res=null;cam={z:-8,y:Y+3.6,p:.55}};
- const begin=()=>{clearAward('air');try{getSelection().removeAllRanges()}catch(x){}reset();st='inrun';t=0;hold=false;last=performance.now();requestAnimationFrame(loop)};
- const press=()=>{if(st==='idle'||st==='done'){begin();return}if(st==='inrun'){if(t>INRUN*.6)takeoff();hold=true;return}if(st==='air')hold=true};
- const release=()=>{hold=false};
+ const syncHold=()=>{const z=[...ptrs.values()];holdS=keyS||z.includes('spin');holdF=keyF||z.includes('flip');hold=holdS||holdF};
+ const begin=()=>{clearAward('air');try{getSelection().removeAllRanges()}catch(x){}reset();st='inrun';t=0;hold=false;holdS=holdF=false;last=performance.now();requestAnimationFrame(loop)};
+ const press=()=>{if(st==='idle'||st==='done'){begin();ptrs.clear();keyS=keyF=false;return}if(st==='inrun'&&t>INRUN*.6)takeoff();syncHold()};
+ const release=()=>syncHold();
  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
- cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(x){}press()});
- ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,release));
- document.addEventListener('keydown',e=>{if($('#g-air').hidden||$('#games').hidden)return;const k=e.key.toLowerCase();if((k==='s'||k==='arrowdown')&&!e.repeat){e.preventDefault();doSwitch();return}if(k===' '||k==='arrowup'||k==='w'||k==='enter'){e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement!==document.body&&document.activeElement!==cv)document.activeElement.blur();press()}});
- document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k===' '||k==='arrowup'||k==='w'||k==='enter')release()});
+ cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(x){}const r=cv.getBoundingClientRect();ptrs.set(e.pointerId,(e.clientX-r.left)<r.width/2?'spin':'flip');press()});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{ptrs.delete(e.pointerId);release()}));
+ document.addEventListener('keydown',e=>{if($('#g-air').hidden||$('#games').hidden)return;const k=e.key.toLowerCase();if((k==='s'||k==='arrowdown')&&!e.repeat){e.preventDefault();doSwitch();return}if(k===' '||k==='arrowup'||k==='w'||k==='enter'||k==='f'){e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement!==document.body&&document.activeElement!==cv)document.activeElement.blur();if(st==='idle'||st==='done'){press();return}if(k==='f')keyF=true;else keyS=true;press()}});
+ document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='f'){keyF=false;release()}else if(k===' '||k==='arrowup'||k==='w'||k==='enter'){keyS=false;release()}});
  document.addEventListener('selectstart',e=>{if(st==='inrun'||st==='air')e.preventDefault()});
  reset();new ResizeObserver(()=>{if(!$('#g-air').hidden)size()}).observe(cv);
- const halt=()=>{hold=false;if(['inrun','air','out'].includes(st)){st='idle';reset();draw()}};
+ if(/[?&]airtest/.test(location.search))window.__air=()=>({st,fl,ang,t,res});
+ const halt=()=>{hold=false;holdS=holdF=keyS=keyF=false;ptrs.clear();if(['inrun','air','out'].includes(st)){st='idle';reset();draw()}};
  $$('#gseg button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.g==='air')setTimeout(size,30);else halt()}));
  $('#aiStop').onclick=halt;document.addEventListener('gameleave',halt);$$('nav.tabs button').forEach(b=>b.addEventListener('click',halt));document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});}
 
@@ -741,7 +750,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   o.x=W+20;obs.push(o);if(Math.random()<.5)stars.push({x:W+20+o.w/2,y:-(70+Math.random()*50),got:false});
   gapNext=Math.max(spd*.55,240+Math.random()*260-dist/60)}
  function end(why){st='over';const m=Math.floor(dist+bonus);const best=saveHs('run',m,(a,b)=>a>b);if(best&&m>0)offerAward('run',m,m.toLocaleString()+' m');msg=why+'\n'+m.toLocaleString()+' m'+(best&&m>0?' · new best!':'');draw()}
- function loop(ts){if(st!=='run')return;const dt=Math.min(.04,(ts-last)/1000||0);last=ts;T+=dt*1000;spd+=9*dt;dist+=spd*dt/12;
+ function loop(ts){if(st!=='run')return;const dt=Math.max(0,Math.min(.04,(ts-last)/1000||0));last=ts;T+=dt*1000;spd+=9*dt;dist+=spd*dt/12;
   vy+=2300*dt;y+=vy*dt;const overGap=obs.some(o=>o.t==='gap'&&PX()+6>o.x+6&&PX()-6<o.x+o.w-6);
   if(y>=0&&!overGap){y=0;vy=0;jumps=0}if(y>40)return end('Fell into a crevasse');
   obs.forEach(o=>o.x-=spd*dt);stars.forEach(s2=>s2.x-=spd*dt);gapNext-=spd*dt;if(gapNext<=0)spawn();

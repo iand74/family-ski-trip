@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 54</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 55</p>
 </section>
 
 <!-- GAMES -->
@@ -217,9 +217,9 @@ section[hidden]{display:none}
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="slHs"></div></div>
   <div class="card" id="g-air" hidden>
     <div class="row" style="justify-content:space-between"><h3>Big Air jump</h3><span class="mute" id="aiMe"></span></div>
-    <p class="mute" style="margin:4px 0 0"><b>1.</b> Tap <b>Switch</b> on the way down to ride backwards (bonus points). <b>2.</b> Tap right at the lip to take off. <b>3.</b> In the air, hold the <b>left side to spin</b> and the <b>right side to flip</b> — a backflip riding forwards, a front flip riding switch. Hold both for a <b>cork</b>. <b>4.</b> <b>Let go</b> in time to land the right way up with your skis straight. Judges score out of 100. Keyboard: Space = jump/spin, F = flip, S = switch.</p>
+    <p class="mute" style="margin:4px 0 0"><b>1.</b> <b>Double-tap</b> the screen before or early on the way down to ride switch (backwards, bonus points). <b>2.</b> Tap right at the lip to take off. <b>3.</b> In the air, hold the <b>left side to spin</b> and the <b>right side to flip</b> — a backflip riding forwards, a front flip riding switch. Hold both for a <b>cork</b>. <b>4.</b> <b>Let go</b> in time to land the right way up with your skis straight. Judges score out of 100. Keyboard: Space = jump/spin, F = flip, S = switch.</p>
     <canvas id="aic" aria-label="Big Air ski jump game"></canvas>
-    <div class="row" style="margin-top:10px"><button id="aiSwitch" style="background:var(--deep);min-width:140px">Switch ⟲</button><button class="ghost" id="aiStop">End jump</button></div><div class="award" id="aw-air"></div>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="aiStop">End jump</button></div><div class="award" id="aw-air"></div>
     <h3 style="margin-top:14px;font-size:19px">Family best scores</h3><div class="hs" id="aiHs"></div></div>
   <div class="card" id="g-run" hidden>
     <div class="row" style="justify-content:space-between"><h3>Avalanche escape</h3><span class="mute" id="ruMe"></span></div>
@@ -666,14 +666,14 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
   lines.forEach((l,i)=>{let f=i===0?32:i===lines.length-1&&res?26:18;cx.font=(i===0||i===lines.length-1?'800 ':'600 ')+f+'px "Barlow Condensed",sans-serif';while(cx.measureText(l).width>W-24&&f>12){f--;cx.font='800 '+f+'px "Barlow Condensed",sans-serif'}cx.fillText(l,W/2,H/2-hh/2+34+i*30)});
   let sf=15;cx.font=sf+'px Barlow,sans-serif';while(cx.measureText(sub).width>W-20&&sf>10){sf--;cx.font=sf+'px Barlow,sans-serif'}cx.fillText(sub,W/2,H/2+hh/2+8);cx.textAlign='left'}
  function hud(){cx.fillStyle='#fff';cx.textAlign='center';cx.font='800 20px "Barlow Condensed",sans-serif';
-  if(st==='inrun'||st==='idle')cx.fillText(sw?'RIDING SWITCH':'RIDING FORWARDS',W/2,28);
+  if(st==='inrun'||st==='idle'){cx.fillText(sw?'RIDING SWITCH':'RIDING FORWARDS',W/2,28);if(st==='inrun'&&t<INRUN*.6){cx.font='600 13px Barlow,sans-serif';cx.fillStyle='rgba(255,255,255,.75)';cx.fillText('Double-tap to '+(sw?'ride forwards':'ride switch'),W/2,48);cx.font='800 20px "Barlow Condensed",sans-serif';cx.fillStyle='#fff'}}
   if(st==='inrun'||st==='air'){cx.font='700 13px Barlow,sans-serif';cx.fillStyle=holdS?'rgba(242,182,50,.95)':'rgba(255,255,255,.55)';cx.fillText('◀ HOLD: SPIN',W*.22,H*.62);cx.fillStyle=holdF?'rgba(242,182,50,.95)':'rgba(255,255,255,.55)';cx.fillText((swTake||(st==='inrun'&&sw)?'FRONT':'BACK')+' FLIP: HOLD ▶',W*.78,H*.62);cx.font='800 20px "Barlow Condensed",sans-serif';cx.fillStyle='#fff'}
   if(st==='air'){cx.fillText(holdS||holdF?(holdS&&holdF?'CORKING…':holdF?'FLIPPING…':'SPINNING…')+' let go to land':'Left: spin · Right: flip',W/2,28);if(spinT>0){cx.fillStyle='rgba(242,182,50,'+Math.min(1,spinT)+')';cx.font='800 34px "Barlow Condensed",sans-serif';cx.fillText(spinMsg,W/2,68)}
     cx.fillStyle='rgba(255,255,255,.8)';cx.font='600 14px Barlow,sans-serif';cx.fillText(Math.max(0,Math.round(Y-(h(Z)??Y)))+' m above the landing',W/2,H-14)}
   cx.textAlign='left'}
  function draw(){if(!W)return;scene();stands();banner();course();skierAt();hud();
   if(st==='inrun')meter(Math.min(1.12,t/INRUN));
-  if(st==='idle')overlay(['Big Air',sw?'Tap to drop in — switch!':'Tap to drop in'],'Switch · tap at the lip · hold to spin · let go to land');
+  if(st==='idle')overlay(['Big Air',sw?'Tap to drop in — switch!':'Tap to drop in'],'Double-tap to ride switch · tap at the lip · hold to trick');
   if(st==='done'&&res){const L=res.crash?['Crash! '+res.why]:[(res.total>=90?'Gold-medal jump!':res.total>=75?'Great jump!':res.total>=50?'Solid jump':'Keep practising')];
    L.push(`Take-off ${res.take} · Tricks ${res.diff} (${res.rot}) · Landing ${res.land}`);L.push(`${res.total} / 100${res.best?' · new best!':''}`);overlay(L,'Tap to jump again')}}
  function camFollow(dt){const target=st==='inrun'||st==='idle'?{z:Z-8,y:Math.max(Y+3.6,h(Math.max(0,Z-8))+2.6),p:.55}:st==='air'?{z:Z-7,y:Y+2.2,p:.2+Math.min(.3,airT*.1)}:{z:Z-7,y:Y+2.6,p:.12};
@@ -700,15 +700,16 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
    else if(g!==null&&Y<=g){Y=g;land()}}
   if(st==='out'){landT+=dt;const sd=dt*.8;vz=Math.max(0,vz-(Z>LAND1?9:2)*sd);Z=Math.min(OUT-14,Z+vz*sd);Y=h(Z)??Y;if(landT>2.4){st='done';draw();return}}
   camFollow(dt);draw();requestAnimationFrame(loop)}
- const doSwitch=()=>{if(st==='air'||st==='out')return;if(st==='done'){st='idle';reset()}sw=!sw;swT=.3;$('#aiSwitch').textContent=sw?'Ride forwards ⟳':'Switch ⟲';if(st!=='inrun')draw()};
- $('#aiSwitch').addEventListener('click',e=>{e.preventDefault();doSwitch()});
+ const doSwitch=()=>{if(st==='air'||st==='out')return;if(st==='done'){st='idle';reset()}sw=!sw;swT=.3;if(st!=='inrun')draw()};
  const reset=()=>{Z=0;Y=h(0);ang=0;crashed=false;res=null;cam={z:-8,y:Y+3.6,p:.55}};
  const syncHold=()=>{const z=[...ptrs.values()];holdS=keyS||z.includes('spin');holdF=keyF||z.includes('flip');hold=holdS||holdF};
  const begin=()=>{clearAward('air');try{getSelection().removeAllRanges()}catch(x){}reset();st='inrun';t=0;hold=false;holdS=holdF=false;last=performance.now();requestAnimationFrame(loop)};
  const press=()=>{if(st==='idle'||st==='done'){begin();ptrs.clear();keyS=keyF=false;return}if(st==='inrun'&&t>INRUN*.6)takeoff();syncHold()};
  const release=()=>syncHold();
  ['touchstart','touchmove','touchend','gesturestart','gesturechange','dblclick'].forEach(n=>cv.addEventListener(n,e=>e.preventDefault(),{passive:false}));
- cv.tabIndex=0;cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});try{cv.setPointerCapture(e.pointerId)}catch(x){}const r=cv.getBoundingClientRect();ptrs.set(e.pointerId,(e.clientX-r.left)<r.width/2?'spin':'flip');press()});
+ cv.tabIndex=0;let lastTap=0;
+ cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.focus({preventScroll:true});const now=performance.now();
+  if(now-lastTap<320&&(st==='idle'||st==='done'||(st==='inrun'&&t<INRUN*.6))){lastTap=0;doSwitch();return}lastTap=now;try{cv.setPointerCapture(e.pointerId)}catch(x){}const r=cv.getBoundingClientRect();ptrs.set(e.pointerId,(e.clientX-r.left)<r.width/2?'spin':'flip');press()});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{ptrs.delete(e.pointerId);release()}));
  document.addEventListener('keydown',e=>{if($('#g-air').hidden||$('#games').hidden)return;const k=e.key.toLowerCase();if((k==='s'||k==='arrowdown')&&!e.repeat){e.preventDefault();doSwitch();return}if(k===' '||k==='arrowup'||k==='w'||k==='enter'||k==='f'){e.preventDefault();if(e.repeat)return;if(document.activeElement&&document.activeElement!==document.body&&document.activeElement!==cv)document.activeElement.blur();if(st==='idle'||st==='done'){press();return}if(k==='f')keyF=true;else keyS=true;press()}});
  document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='f'){keyF=false;release()}else if(k===' '||k==='arrowup'||k==='w'||k==='enter'){keyS=false;release()}});

@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 61</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 62</p>
 </section>
 
 <!-- GAMES -->
@@ -1009,6 +1009,7 @@ $('#names').addEventListener('input',pushNames);
   r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava','run','air','race1','race2','race3','race4'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});
+  r.child('challenge/locSt').on('value',s=>{locSt=s.val()||{};if(typeof readLocs==='function')readLocs()});
   r.child('challenge/statsBase').on('value',s=>{const v=s.val();stBase=v&&typeof v.at==='string'?v:null;save('stBase',stBase);if(typeof renderSt==='function'&&SW)renderSt()});
   r.child('challenge/c').on('value',s=>{const c=s.val();if(Array.isArray(c)&&c.length===2){cur=[String(c[0]),+c[1]||1];save('cur',cur);renderCh()}});
   r.child('challenge/mapT').on('value',s=>{const t=+s.val()||0;if(!t||t===load('mapT',0))return;r.child('challenge/map').get().then(m=>gotMap(t,m.val())).catch(()=>{})});
@@ -1135,7 +1136,7 @@ $$('#wxSeg button').forEach(b=>b.onclick=()=>{wxUp=+b.dataset.h;wxLoad()});
 setInterval(()=>{if(!document.hidden)wxLoad()},10*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wxLoad()});
 /* meet-up point + where is everyone (locations encrypted with the family password) */
-var meet=null,locRaw={},locs={},famKey=null,meetPinLL=null,pinLayer=null;
+var locSt={},meet=null,locRaw={},locs={},famKey=null,meetPinLL=null,pinLayer=null;
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+' h '+(m%60)+' min ago'};
 async function getKey(){if(famKey)return famKey;const p=load('famPass','');if(!p)return null;
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(p).trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
@@ -1148,22 +1149,26 @@ const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Err
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
 $('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
 $('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;renderSecrets();$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
-const locMsg=(t,ok)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}};
+let locCode=null;const pushSt=()=>{const r=fbRef();if(r&&me!==null&&locCode)r.child('challenge/locSt/'+me).set({s:locCode,t:Date.now(),v:62}).catch(()=>{})};
+const locMsg=(t,ok,code)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}if(code){locCode=code;pushSt()}};
+setTimeout(pushSt,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pushSt,3000)});
 async function sendLoc(){const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
   if(me===null){locMsg('❌ This phone hasn’t said who it is — tap the name button at the top of the Trip tab.');return}
-  if(!load('famPass','')){locMsg('🔑 Enter the family password below (Ian knows it) to start sharing.');needPass();return}
-  locMsg('⏳ Finding your location…',true);let p;
+  if(!load('famPass','')){locMsg('🔑 Enter the family password below (Ian knows it) to start sharing.',false,'nopass');needPass();return}
+  locMsg('⏳ Finding your location…',true,'finding');let p;
   try{p=await here()}catch(x){const c=x&&x.code;
     locMsg(c===1?'❌ Location is blocked for this app. iPhone: Settings → Privacy & Security → Location Services → turn it on, then Safari Websites → “While Using the App”. Then reopen the app and tap “Update & show”.'
       :c===3?'❌ Took too long to find you — step outside or away from thick walls and tap “Update & show” again.'
       :x&&x.message==='nogps'?'❌ This browser can’t give a location — open the app from its home-screen icon.'
-      :'❌ Couldn’t get a location fix — check Location Services is on, then tap “Update & show”.');return}
+      :'❌ Couldn’t get a location fix — check Location Services is on, then tap “Update & show”.',false,c===1?'blocked':c===3?'timeout':'nofix');return}
   try{const e=await enc(p);if(!e)throw new Error('could not lock it with the password');await r.child('challenge/loc/'+me).set({...e,t:Date.now()});
-    locMsg('✅ Sharing — sent at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. Updates whenever the app is open.',true)}
-  catch(x){locMsg('❌ Found you but couldn’t send it ('+String(x&&x.message||x).slice(0,60)+'). Check signal and tap “Update & show”.')}}
+    locMsg('✅ Sharing — sent at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. Updates whenever the app is open.',true,'ok')}
+  catch(x){locMsg('❌ Found you but couldn’t send it ('+String(x&&x.message||x).slice(0,60)+'). Check signal and tap “Update & show”.',false,'sendfail')}}
+const LOCWHY={off:'has sharing switched off',blocked:'location is blocked on their phone',nopass:'needs the family password',timeout:'phone can’t get a GPS fix',nofix:'phone can’t get a location',sendfail:'found but couldn’t send',finding:'finding location…',ok:'sent, waiting…'};
+const locWhy=i=>{const x=locSt&&locSt[i];if(!x||!x.s)return 'not opened the new app yet';return (LOCWHY[x.s]||'not sharing')+(x.s==='finding'||x.s==='ok'?'':' · '+ago(+x.t))};
 async function readLocs(){locs={};const keyed=!!load('famPass','');
-  for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>6*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
-  $('#famList').innerHTML=fam.map((n,i)=>{const l=locs[i];return `<div><span>${esc(n)}${i===me?' (you)':''}</span><span class="mute">${!l?'not sharing':l.p===false?'wrong password':!l.p?'enter password to see':esc(ago(l.t))}</span></div>`}).join('');
+  for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>12*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
+  $('#famList').innerHTML=fam.map((n,i)=>{const l=locs[i];return `<div><span>${esc(n)}${i===me?' (you)':''}</span><span class="mute">${!l?locWhy(i):l.p===false?'wrong password':!l.p?'enter password to see':esc(ago(l.t))}</span></div>`}).join('');
   if(Object.values(locs).some(l=>l.p===false))$('#famList').insertAdjacentHTML('beforeend','<p class="mute" style="font-size:14px;margin:6px 0 0">“Wrong password” means that phone and this one used different words. Tap “Change family password” on whichever phone is different and type the family word again.</p>');
   drawPins()}
 function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLayer=L.layerGroup().addTo(pm);
@@ -1171,13 +1176,13 @@ function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLa
   if(meetPinLL)L.marker(meetPinLL,{icon:L.divIcon({className:'',html:'<span class="who-pin meet">Meet here</span>',iconSize:[0,0]})}).addTo(pinLayer)}
 function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
   if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[50,50],maxZoom:16})}
-$('#shareLoc').checked=!!load('shareLoc',false);if(!$('#shareLoc').checked)setTimeout(()=>locMsg('Not sharing — tick the box above to share your location.'),0);
+$('#shareLoc').checked=!!load('shareLoc',false);if(!$('#shareLoc').checked)setTimeout(()=>locMsg('Not sharing — tick the box above to share your location.',false,'off'),0);
 async function mapOpened(){scrollTo(0,0);mapMode('all');if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
 $('#mapAll').onclick=async()=>{mapMode('all');if(!pm){mapStat('The map appears once Ian has entered the resort on the Trip tab.');return}
   if(!load('famPass','')){mapStat('Set the family password below to see everyone.');needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}
   mapStat('Updating everyone…');if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll();
   const n=Object.values(locs).filter(l=>l.p).length;mapStat(n?`Showing ${n} of the family. Tags show how long ago each was updated.`:'No one is sharing their location yet — tick “Share my location” below on each phone.')};
-$('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{locMsg('Not sharing — tick the box to share your location.');const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
+$('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{locMsg('Not sharing — tick the box to share your location.',false,'off');const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
   scrollTo({top:0,behavior:'smooth'});setTimeout(fitAll,400)};

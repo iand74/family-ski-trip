@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 60</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 61</p>
 </section>
 
 <!-- GAMES -->
@@ -390,7 +390,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <p class="mute" id="foodMsg" style="margin:6px 0 0;font-size:14px">Restaurants, cafés, bars and mountain huts closest to where you are, from OpenStreetMap. Distances are as the crow flies — check the piste map for the route.</p>
     <ul class="food" id="foodList"></ul></div>
   <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
-    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
+    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label><p id="locStat" style="font-size:15px;font-weight:600;margin:6px 0 0"></p>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
     <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
       <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
@@ -987,7 +987,7 @@ $('#rsYes').onclick=()=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false;
   pts=[0,0,0,0];log=[];save('pts',pts);save('log',log);renderBattle();$('#rsMsg').textContent='Leaderboard cleared.'};
 
 /* shared family sync (Firebase Realtime Database, set up in config.js) */
-let nameT,ref=null;
+let nameT,ref=null;if(/[?&]loctest/.test(location.search))window.__setRef=x=>{ref=x};
 const pushNames=()=>{if(!ref)return;clearTimeout(nameT);nameT=setTimeout(()=>ref.child('names').set(fam).catch(()=>{}),700)};
 $('#names').addEventListener('input',pushNames);
 (()=>{const cfg=window.SKI_FIREBASE,code=window.SKI_FAMILY_CODE;
@@ -1148,8 +1148,19 @@ const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Err
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
 $('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
 $('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;renderSecrets();$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
-async function sendLoc(){const r=fbRef();if(!r||me===null)return;if(!load('famPass','')){needPass();return}
-  try{const p=await here();const e=await enc(p);if(e)await r.child('challenge/loc/'+me).set({...e,t:Date.now()})}catch(x){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Couldn’t get your location — check location is allowed for this app.</p>')}}
+const locMsg=(t,ok)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}};
+async function sendLoc(){const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
+  if(me===null){locMsg('❌ This phone hasn’t said who it is — tap the name button at the top of the Trip tab.');return}
+  if(!load('famPass','')){locMsg('🔑 Enter the family password below (Ian knows it) to start sharing.');needPass();return}
+  locMsg('⏳ Finding your location…',true);let p;
+  try{p=await here()}catch(x){const c=x&&x.code;
+    locMsg(c===1?'❌ Location is blocked for this app. iPhone: Settings → Privacy & Security → Location Services → turn it on, then Safari Websites → “While Using the App”. Then reopen the app and tap “Update & show”.'
+      :c===3?'❌ Took too long to find you — step outside or away from thick walls and tap “Update & show” again.'
+      :x&&x.message==='nogps'?'❌ This browser can’t give a location — open the app from its home-screen icon.'
+      :'❌ Couldn’t get a location fix — check Location Services is on, then tap “Update & show”.');return}
+  try{const e=await enc(p);if(!e)throw new Error('could not lock it with the password');await r.child('challenge/loc/'+me).set({...e,t:Date.now()});
+    locMsg('✅ Sharing — sent at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. Updates whenever the app is open.',true)}
+  catch(x){locMsg('❌ Found you but couldn’t send it ('+String(x&&x.message||x).slice(0,60)+'). Check signal and tap “Update & show”.')}}
 async function readLocs(){locs={};const keyed=!!load('famPass','');
   for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>6*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
   $('#famList').innerHTML=fam.map((n,i)=>{const l=locs[i];return `<div><span>${esc(n)}${i===me?' (you)':''}</span><span class="mute">${!l?'not sharing':l.p===false?'wrong password':!l.p?'enter password to see':esc(ago(l.t))}</span></div>`}).join('');
@@ -1160,13 +1171,13 @@ function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLa
   if(meetPinLL)L.marker(meetPinLL,{icon:L.divIcon({className:'',html:'<span class="who-pin meet">Meet here</span>',iconSize:[0,0]})}).addTo(pinLayer)}
 function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
   if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[50,50],maxZoom:16})}
-$('#shareLoc').checked=!!load('shareLoc',false);
+$('#shareLoc').checked=!!load('shareLoc',false);if(!$('#shareLoc').checked)setTimeout(()=>locMsg('Not sharing — tick the box above to share your location.'),0);
 async function mapOpened(){scrollTo(0,0);mapMode('all');if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
 $('#mapAll').onclick=async()=>{mapMode('all');if(!pm){mapStat('The map appears once Ian has entered the resort on the Trip tab.');return}
   if(!load('famPass','')){mapStat('Set the family password below to see everyone.');needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}
   mapStat('Updating everyone…');if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll();
   const n=Object.values(locs).filter(l=>l.p).length;mapStat(n?`Showing ${n} of the family. Tags show how long ago each was updated.`:'No one is sharing their location yet — tick “Share my location” below on each phone.')};
-$('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
+$('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{locMsg('Not sharing — tick the box to share your location.');const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
   scrollTo({top:0,behavior:'smooth'});setTimeout(fitAll,400)};

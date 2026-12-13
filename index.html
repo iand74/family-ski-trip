@@ -151,7 +151,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 63</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 64</p>
 </section>
 
 <!-- GAMES -->
@@ -285,7 +285,13 @@ section[hidden]{display:none}
         <div class="row"><button id="strYes" style="background:var(--red)">Yes, reset</button><button class="ghost" id="strNo">Cancel</button></div></div>
       <p class="mute" id="strMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></div></div>
   <div class="card"><h3>Leaderboard</h3><div class="lb" id="lb" style="margin-top:12px"></div>
-    <div class="row" style="margin-top:14px"><button id="copyLb">Copy standings for the family chat</button><span class="mute" id="copyMsg" aria-live="polite"></span></div></div>
+    <div class="row" style="margin-top:14px"><button id="copyLb">Copy standings for the family chat</button><span class="mute" id="copyMsg" aria-live="polite"></span></div>
+    <div id="reset" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+      <button class="ghost" id="rsBtn" style="color:var(--red);border-color:var(--red)">🧹 Clear leaderboard (Ian only)</button>
+      <div id="rsAsk" hidden><p style="font-weight:600;margin:0 0 10px">What do you want to clear for everyone, on all phones? This can’t be undone.</p>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><button id="rsPts" style="background:var(--red)">Battle points</button><button id="rsHs" style="background:var(--red)">Game high scores (★ Family scores)</button><button id="rsAll" style="background:var(--red)">Everything</button><button class="ghost" id="rsNo">Cancel</button></div></div>
+      <p class="mute" id="rsMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></div>
+</div>
   <div class="card chal">
     <span class="mute" id="chPts"></span><div class="q" id="chTxt"></div>
     <div class="row"><button id="chNew">Draw a challenge</button></div>
@@ -293,11 +299,7 @@ section[hidden]{display:none}
   </div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3>Points log</h3><button class="ghost" id="undo">Undo last</button></div>
     <ul class="log" id="log"></ul><p class="mute" style="font-size:14px;margin-bottom:0">Wrong person? Change the name next to the points and it moves on every phone.</p>
-    <div id="reset" hidden style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
-      <button class="ghost" id="rsBtn" style="color:var(--red);border-color:var(--red)">Clear leaderboard and start afresh</button>
-      <div id="rsAsk" hidden><p style="font-weight:600;margin:0 0 10px">Delete every point for everyone, on all phones? This can’t be undone.</p>
-        <div class="row"><button id="rsYes" style="background:var(--red)">Yes, clear it</button><button class="ghost" id="rsNo">Cancel</button></div></div>
-      <p class="mute" id="rsMsg" style="font-size:14px;margin:8px 0 0" aria-live="polite"></p></div></div>
+</div>
 </section>
 
 <!-- SLOPES -->
@@ -982,9 +984,12 @@ $('#copyLb').onclick=async()=>{const medal=['🥇','🥈','🥉','🧊'];
 
 $('#rsBtn').onclick=()=>{$('#rsAsk').hidden=false;$('#rsBtn').hidden=true;$('#rsMsg').textContent=''};
 $('#rsNo').onclick=()=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false};
-$('#rsYes').onclick=()=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false;
-  if(ref){const u={};log.forEach(l=>{if(l.id)u[l.id]=null});ref.child('points').update(u).then(()=>{$('#rsMsg').textContent='Leaderboard cleared on every phone.'}).catch(()=>{$('#rsMsg').textContent='Couldn’t clear it — check signal and try again.'});return}
-  pts=[0,0,0,0];log=[];save('pts',pts);save('log',log);renderBattle();$('#rsMsg').textContent='Leaderboard cleared.'};
+const rsDo=(what)=>{$('#rsAsk').hidden=true;$('#rsBtn').hidden=false;if(!isAdmin())return;const m=t=>{$('#rsMsg').textContent=t};
+  const label=what==='pts'?'Battle points':what==='hs'?'Game high scores':'Battle points and game high scores';
+  if(ref){const jobs=[];if(what!=='hs'){const u={};log.forEach(l=>{if(l.id)u[l.id]=null});jobs.push(ref.child('points').update(u))}if(what!=='pts')jobs.push(ref.child('challenge/hs').remove());
+    Promise.all(jobs).then(()=>m(label+' cleared on every phone.')).catch(()=>m('Couldn’t clear it — check signal and try again.'));return}
+  if(what!=='hs'){pts=[0,0,0,0];log=[];save('pts',pts);save('log',log);renderBattle()}if(what!=='pts'){hs={};if(typeof renderHs==='function')renderHs()}m(label+' cleared.')};
+$('#rsPts').onclick=()=>rsDo('pts');$('#rsHs').onclick=()=>rsDo('hs');$('#rsAll').onclick=()=>rsDo('all');
 
 /* shared family sync (Firebase Realtime Database, set up in config.js) */
 let nameT,ref=null;if(/[?&]loctest/.test(location.search))window.__setRef=x=>{ref=x};

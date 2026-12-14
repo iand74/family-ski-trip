@@ -152,7 +152,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 66</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 67</p>
 </section>
 
 <!-- GAMES -->
@@ -1102,13 +1102,13 @@ $('#dyBtn').onclick=async()=>{if(dyBusy||!isAdmin()||!SW)return;const m=t=>{$('#
   if(!(await getKey())){m('Set the family password first (Map tab → Where is everyone). The tracks are locked with it.');return}
   const r=fbRef();if(!r){m('Not connected to the family app. Try again with signal.');return}
   dyBusy=true;$('#dyBtn').disabled=true;
-  try{m('Checking Strava…');const d=await (await fetch(SW+'/stats?fresh=1')).json();if(!d||!Array.isArray(d.people))throw new Error('The Strava helper didn’t answer. Try again in a minute.');
+  try{m('Checking Strava…');const TO=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;const d=await (await fetch(SW+'/stats?fresh=1',{signal:TO(30000)})).json();if(!d||!Array.isArray(d.people))throw new Error('The Strava helper didn’t answer. Try again in a minute.');
     const stats={},tracks={},noGps=[];
     for(let i=0;i<4;i++){const p=d.people[i]||{},day=(p.days||{})[D];if(!p.connected||!day)continue;
       if(!Array.isArray(day.ids))throw new Error('The Strava helper needs updating in Cloudflare first (paste in the new strava-worker.js).');
       let km=0,vert=0,runs=0,segs=[];
       for(const id of day.ids){m('Getting '+fam[i]+'’s track…');
-        const res=await fetch(`${SW}/streams?p=${i}&id=${encodeURIComponent(id)}&keys=latlng,altitude,distance`,{headers:{'x-key':key}});
+        const res=await fetch(`${SW}/streams?p=${i}&id=${encodeURIComponent(id)}&keys=latlng,altitude,distance`,{headers:{'x-key':key},signal:TO(60000)}).catch(()=>null);if(!res){noGps.push(fam[i]+' (signal)');continue}
         if(res.status===403){const j=await res.json().catch(()=>({}));if(j.error==='no track key set')throw new Error('Add the TRACK_KEY secret in Cloudflare first (Worker → Settings → Variables and Secrets).');save('trackKey','');$('#dyKeyBox').hidden=false;throw new Error('That diary key doesn’t match the TRACK_KEY in Cloudflare. Enter it again.')}
         if(!res.ok)continue;const s=await res.json();const ll=s.latlng&&s.latlng.data,al=s.altitude&&s.altitude.data,di=s.distance&&s.distance.data;
         if(di&&al&&al.length>10){const c=skiCalc(di,al);km+=c.km;vert+=c.vert;runs+=c.runs}

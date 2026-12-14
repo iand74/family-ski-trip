@@ -98,7 +98,8 @@ async function dec(e){const k=await getKey();if(!k||!e||!e.iv)return null;try{re
 const polyDec=s=>{const out=[];let i=0,a=0,b=0;const nx=()=>{let r=0,sh=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<sh;sh+=5}while(c>=32);return r&1?~(r>>1):r>>1};
   while(i<s.length){a+=nx();b+=nx();out.push([a/1e5,b/1e5])}return out};
 
-const get=async p=>{const r=await fetch(BASE+p+'.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+const ents=o=>Object.entries(o||{}).filter(([,v])=>v&&typeof v==='object');
+const get=async p=>{const r=await fetch(BASE+p+'.json',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined});if(!r.ok)throw new Error(r.status);return r.json()};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const nice=(d,long)=>new Date(d+'T12:00').toLocaleDateString('en-GB',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'});
 const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
@@ -117,9 +118,9 @@ function table(el,rows){const B={};['km','top','vert','runs'].forEach(k=>B[k]=Ma
   el.innerHTML=rows.length?rows.sort((a,b)=>(b.km||0)-(a.km||0)).map(r=>`<tr><td><span class="dot" style="background:${COLS[r.i]}"></span>${esc(fam[r.i]||'')}</td><td>${cell(r,'km',' mi')}</td><td>${cell(r,'top',' mph')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`).join('')
     :'<tr><td colspan="5" class="mute" style="text-align:left">No skiing saved yet.</td></tr>'}
 
-function tables(){const d=day&&stats[day];table($('#dayBody'),d?Object.entries(d.p||{}).map(([i,v])=>({i:+i,...v})):[]);
+function tables(){const d=day&&stats[day];table($('#dayBody'),d?ents(d.p).map(([i,v])=>({i:+i,...v})):[]);
   $('#dayTitle').textContent=day?nice(day,true):'That day';
-  const tot={};Object.values(stats).forEach(s=>Object.entries(s.p||{}).forEach(([i,v])=>{const t=tot[i]||(tot[i]={i:+i,km:0,top:0,vert:0,runs:0});t.km+=+v.km||0;t.vert+=+v.vert||0;t.runs+=+v.runs||0;t.top=Math.max(t.top,+v.top||0)}));
+  const tot={};Object.values(stats).forEach(s=>s&&ents(s.p).forEach(([i,v])=>{const t=tot[i]||(tot[i]={i:+i,km:0,top:0,vert:0,runs:0});t.km+=+v.km||0;t.vert+=+v.vert||0;t.runs+=+v.runs||0;t.top=Math.max(t.top,+v.top||0)}));
   Object.values(tot).forEach(t=>t.km=Math.round(t.km*10)/10);
   const n=Object.keys(stats).length;$('#tripTitle').textContent='Whole holiday so far'+(n?' ('+n+' day'+(n===1?'':'s')+')':'');table($('#tripBody'),Object.values(tot))}
 
@@ -133,7 +134,7 @@ async function draw(fit){const my=++drawN;layers.forEach(l=>l.clearLayers());$('
   const s=stats[day];$('#dayInfo').textContent=nice(day,true)+(s&&s.t?' · map updated '+hm(s.t):'');
   let d=cache[day];if(!d){try{d=cache[day]=await get('/challenge/days/'+day)}catch(e){$('#msg').textContent='Couldn’t load the map. Check signal and tap Refresh.';return}}
   if(my!==drawN)return;
-  const p=(d&&d.p)||{};if(!Object.keys(p).length){$('#dayInfo').textContent+=' · no GPS tracks for this day';return}
+  const p=Object.fromEntries(ents(d&&d.p));if(!Object.keys(p).length){$('#dayInfo').textContent+=' · no GPS tracks for this day';return}
   if(!(await getKey())){$('#passCard').hidden=false;return}
   const bounds=L.latLngBounds([]);let bad=0;
   for(const[i,e]of Object.entries(p)){const t=await dec(e);if(my!==drawN)return;if(!t){bad++;continue}
@@ -148,7 +149,7 @@ $('#passForm').onsubmit=e=>{e.preventDefault();const v=$('#pass').value.trim();i
 async function refresh(first){$('#msg').textContent='Loading…';
   try{const [n,s,t]=await Promise.all([get('/names'),get('/challenge/dayStats'),get('/challenge/trip')]);
     if(Array.isArray(n)&&n.length===4){fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam)}
-    stats=s&&typeof s==='object'?s:{};trip=t||{};
+    stats=Object.fromEntries(ents(s).filter(([k])=>/^\d{4}-\d\d-\d\d$/.test(k)));trip=t||{};
     $('#sub').textContent=(trip.resort?trip.resort+' · ':'')+'where everyone skied, day by day';
     const ds=Object.keys(stats).sort();const want=decodeURIComponent(location.hash.slice(1));
     if(!day||!stats[day])day=stats[want]?want:ds[ds.length-1]||null;

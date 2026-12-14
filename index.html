@@ -152,7 +152,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 67</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 68</p>
 </section>
 
 <!-- GAMES -->
@@ -285,7 +285,8 @@ section[hidden]{display:none}
       <p style="margin:0 0 8px;font-weight:600">Ski diary map (Ian only)</p>
       <div class="row"><button id="dyBtn">Update today’s map</button><input type="date" id="dyDate" aria-label="Which day to update" style="max-width:170px"></div>
       <form id="dyKeyBox" hidden class="row" style="margin-top:8px"><input id="dyKey" type="password" placeholder="Diary key (TRACK_KEY in Cloudflare)" autocomplete="off"><button>Save</button></form>
-      <p class="mute" id="dyMsg" aria-live="polite" style="font-size:14px;margin:8px 0 0"></p></div>
+      <p class="mute" id="dyMsg" aria-live="polite" style="font-size:14px;margin:8px 0 0"></p>
+      <button class="ghost" id="dyDel" style="margin-top:8px;font-size:14px">Remove this day from the diary</button></div>
     <div id="stReset" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       <button class="ghost" id="strBtn" style="color:var(--red);border-color:var(--red)">Reset ski stats to zero</button>
       <div id="strAsk" hidden><p style="font-weight:600;margin:0 0 10px">Set everyone’s ski stats back to zero on all phones? Only skiing saved after this counts. Strava itself isn’t changed.</p>
@@ -1095,7 +1096,17 @@ const toSegs=(ll,alt)=>{const n=ll.length;if(n<2)return[];const up=alt&&alt.leng
 window.__diary={toSegs,polyEnc,simplify,upMask};
 const dyLabel=()=>{const t=ymd(new Date()),d=$('#dyDate').value||t;$('#dyBtn').textContent=d===t?'Update today’s map':'Update map for '+new Date(d+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})};
 $('#dyDate').value=ymd(new Date());$('#dyDate').max=ymd(new Date());$('#dyDate').onchange=dyLabel;dyLabel();
+$('#dyDel').onclick=async()=>{if(!isAdmin())return;const D=$('#dyDate').value||ymd(new Date()),r=fbRef();if(!r){$('#dyMsg').textContent='Not connected. Try again with signal.';return}
+  if($('#dyDel').dataset.sure!==D){$('#dyDel').dataset.sure=D;$('#dyDel').textContent='Tap again to remove '+new Date(D+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'});return}
+  $('#dyDel').dataset.sure='';$('#dyDel').textContent='Remove this day from the diary';try{await r.child('challenge/days/'+D).remove();await r.child('challenge/dayStats/'+D).remove();$('#dyMsg').textContent='Removed '+D+' from the diary.'}catch(e){$('#dyMsg').textContent='Couldn’t remove it. Try again with signal.'}};
 $('#dyKeyBox').onsubmit=e=>{e.preventDefault();const v=$('#dyKey').value.trim();if(v.length<4)return;save('trackKey',v);$('#dyKeyBox').hidden=true;$('#dyKey').value='';$('#dyBtn').click()};
+const dyCheck=async key=>{const TO=ms=>AbortSignal.timeout?AbortSignal.timeout(ms):undefined;
+  try{const a=await fetch(SW+'/streams?p=0&id=1&keys=latlng',{signal:TO(20000)});const ja=await a.json().catch(()=>({}));
+    if(a.status!==403)return 'the Strava helper in Cloudflare still has the old code. Paste in the new strava-worker.js and Deploy.';
+    if(ja.error==='no track key set')return 'the TRACK_KEY secret isn’t in Cloudflare yet (ski-strava → Settings → Variables and Secrets), or it wasn’t deployed.';
+    const b=await fetch(SW+'/streams?p=0&id=1&keys=latlng',{headers:{'x-key':key},signal:TO(20000)});
+    if(b.status===403){save('trackKey','');$('#dyKeyBox').hidden=false;return 'the diary key you typed doesn’t match TRACK_KEY in Cloudflare. Enter it again.'}
+    return true}catch(e){return 'couldn’t reach the Strava helper. Check signal and try again.'}};
 let dyBusy=false;
 $('#dyBtn').onclick=async()=>{if(dyBusy||!isAdmin()||!SW)return;const m=t=>{$('#dyMsg').textContent=t};const D=$('#dyDate').value||ymd(new Date());
   const key=load('trackKey','');if(!key){$('#dyKeyBox').hidden=false;m('Enter the diary key once: the TRACK_KEY you added in Cloudflare.');setTimeout(()=>$('#dyKey').focus(),50);return}
@@ -1115,7 +1126,8 @@ $('#dyBtn').onclick=async()=>{if(dyBusy||!isAdmin()||!SW)return;const m=t=>{$('#
         if(Array.isArray(ll)&&ll.length>1)segs=segs.concat(toSegs(ll,al))}
       stats[i]={km:Math.round((km||+day.km||0)*10)/10,top:Math.round(+day.top||0),vert:Math.round(vert||+day.vert||0),runs:runs||+day.runs||0};
       if(segs.length)tracks[i]=await enc({s:segs});else noGps.push(fam[i])}
-    if(!Object.keys(stats).length){m('No Strava skiing found for that day yet. Check the activities are saved in Strava as Alpine Ski, then try again.');return}
+    if(!Object.keys(stats).length){m('No skiing on Strava for that day. Checking the setup…');const ck=await dyCheck(key);
+      m(ck===true?'No Strava skiing for '+(D===ymd(new Date())?'today':'that day')+' yet, but the setup is all correct ✅ (Strava helper updated, diary key matches). It will work as soon as there’s an Alpine Ski activity on Strava.':'No Strava skiing for that day, and there’s a setup problem: '+ck);return}
     m('Saving…');const t=Date.now();await r.child('challenge/dayStats/'+D).set({t,p:stats});await r.child('challenge/days/'+D).set({t,p:tracks});
     const n=Object.keys(tracks).length;m('✅ Map updated for '+n+' skier'+(n===1?'':'s')+(noGps.length?' (no GPS from '+noGps.join(', ')+')':'')+'. Open the ski diary to see it.')}
   catch(e){m('❌ '+(e&&e.message||'Something went wrong. Try again.'))}finally{dyBusy=false;$('#dyBtn').disabled=false}};

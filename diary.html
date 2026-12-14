@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ski diary</title>
+<meta name="theme-color" content="#0d2a4d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f8,#0a1626);--card:light-dark(#fff,#13233a);--ink:light-dark(#0c1b2e,#eaf1f8);--mute:light-dark(#536479,#9fb1c6);--line:light-dark(#d6e0ea,#22354f);--deep:#0d2a4d;--blue:#1f6fd1;--red:#d7263d}
+*{box-sizing:border-box;min-width:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+header{background:linear-gradient(160deg,#0d2a4d,#1f6fd1);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header h1{margin:0;font-size:24px;line-height:1.2}
+header p{margin:2px 0 0;opacity:.85;font-size:14px}
+header a{color:#fff}
+main{max-width:900px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 8px}
+.mute{color:var(--mute)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.days::-webkit-scrollbar{display:none}
+.days button{flex:0 0 auto}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;-webkit-user-select:none;user-select:none}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+#map{height:62vh;min-height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dfe8ef}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.legend button{display:flex;align-items:center;gap:6px;padding:6px 12px}
+.legend button[aria-pressed=false]{opacity:.45}
+.legend button[aria-pressed=true]{background:var(--card);color:var(--ink);border-color:var(--ink)}
+.sw{width:22px;height:6px;border-radius:3px;display:inline-block}
+.key{font-size:13px;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td b{color:var(--red)}
+.scroll{overflow-x:auto}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+input{font:inherit;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);flex:1 1 180px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>⛷️ Ski diary</h1>
+  <p id="sub">Where everyone skied, day by day</p>
+</header>
+<main>
+  <div class="card">
+    <div class="days" id="days" role="group" aria-label="Pick a day"></div>
+    <p class="mute" id="dayInfo" style="margin:0 0 8px;font-size:14px">Loading…</p>
+    <div id="map" role="region" aria-label="Piste map with everyone's tracks"></div>
+    <div class="legend" id="legend"></div>
+    <p class="mute key">Solid line = skiing · dashed = lifts. Tap a name to show or hide them.</p>
+    <div id="passCard" hidden>
+      <p style="margin:10px 0 0;font-weight:600">Enter the family password to see the tracks</p>
+      <form id="passForm"><input id="pass" type="password" placeholder="Same as Where is everyone" autocomplete="off"><button>Show tracks</button></form>
+      <p class="mute" id="passMsg" style="font-size:14px;margin:6px 0 0"></p>
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="dayTitle">That day</h2>
+    <div class="scroll"><table><thead><tr><th>Skier</th><th>Distance</th><th>Top speed</th><th>Vertical</th><th>Runs</th></tr></thead><tbody id="dayBody"></tbody></table></div>
+  </div>
+  <div class="card">
+    <h2 id="tripTitle">Whole holiday so far</h2>
+    <div class="scroll"><table><thead><tr><th>Skier</th><th>Distance</th><th>Top speed</th><th>Vertical</th><th>Runs</th></tr></thead><tbody id="tripBody"></tbody></table></div>
+    <p class="mute" style="font-size:13px;margin:8px 0 0">From Strava. Distance and vertical are downhill only. Best in red. Ian updates the map from the app, usually at the end of each day.</p>
+  </div>
+  <div class="row"><button id="refresh">Refresh</button><a href="./#battle" style="color:var(--blue);font-weight:600">← Back to the app</a><span class="mute" id="msg" style="font-size:14px" aria-live="polite"></span></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem('ski_'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('ski_'+k,JSON.stringify(v))}catch(e){}};
+const COLS=['#7b2cbf','#f77f00','#e0218a','#00a6a6'];
+const CODE=window.SKI_FAMILY_CODE||'',DB=(window.SKI_FIREBASE&&window.SKI_FIREBASE.databaseURL||'').replace(/\/$/,'');
+const BASE=DB+'/trips/'+CODE;
+let fam=load('fam',['Player 1','Player 2','Player 3','Player 4']),stats={},trip={},day=null,shown=[true,true,true,true],cache={};
+
+/* unlocks tracks with the family password (same lock as Where is everyone) */
+let key=null;
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function getKey(){if(key)return key;const p=load('famPass','');if(!p)return null;
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(p).trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+  key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('ski-loc:'+CODE),iterations:150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);return key}
+async function dec(e){const k=await getKey();if(!k||!e||!e.iv)return null;try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},k,unb64(e.ct))))}catch(x){return false}}
+const polyDec=s=>{const out=[];let i=0,a=0,b=0;const nx=()=>{let r=0,sh=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<sh;sh+=5}while(c>=32);return r&1?~(r>>1):r>>1};
+  while(i<s.length){a+=nx();b+=nx();out.push([a/1e5,b/1e5])}return out};
+
+const get=async p=>{const r=await fetch(BASE+p+'.json',{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=(d,long)=>new Date(d+'T12:00').toLocaleDateString('en-GB',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'});
+const hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+/* map: OpenStreetMap with OpenSnowMap pistes on top */
+const map=L.map('map',{zoomControl:true,scrollWheelZoom:false}).setView([45.63,6.85],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap contributors'}).addTo(map);
+L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png',{maxZoom:18,attribution:'Pistes © OpenSnowMap.org'}).addTo(map);
+const layers=[0,1,2,3].map(()=>L.layerGroup().addTo(map));
+
+function legend(){$('#legend').innerHTML=fam.map((n,i)=>`<button type="button" data-i="${i}" aria-pressed="${shown[i]}"><span class="sw" style="background:${COLS[i]}"></span>${esc(n)}</button>`).join('');
+  $$('#legend button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;shown[i]=!shown[i];if(!shown.some(Boolean))shown=[true,true,true,true];legend();shown.forEach((v,j)=>v?map.addLayer(layers[j]):map.removeLayer(layers[j]))})}
+
+function table(el,rows){const B={};['km','top','vert','runs'].forEach(k=>B[k]=Math.max(0,...rows.map(r=>r[k]||0)));
+  const cell=(r,k,u)=>{const raw=r[k]||0,v=k==='km'?(raw/1.609344).toFixed(1):k==='top'?Math.round(raw/1.609344):Math.round(raw).toLocaleString('en-GB');return raw>0&&raw===B[k]?`<b>${v}${u}</b>`:v+u};
+  el.innerHTML=rows.length?rows.sort((a,b)=>(b.km||0)-(a.km||0)).map(r=>`<tr><td><span class="dot" style="background:${COLS[r.i]}"></span>${esc(fam[r.i]||'')}</td><td>${cell(r,'km',' mi')}</td><td>${cell(r,'top',' mph')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`).join('')
+    :'<tr><td colspan="5" class="mute" style="text-align:left">No skiing saved yet.</td></tr>'}
+
+function tables(){const d=day&&stats[day];table($('#dayBody'),d?Object.entries(d.p||{}).map(([i,v])=>({i:+i,...v})):[]);
+  $('#dayTitle').textContent=day?nice(day,true):'That day';
+  const tot={};Object.values(stats).forEach(s=>Object.entries(s.p||{}).forEach(([i,v])=>{const t=tot[i]||(tot[i]={i:+i,km:0,top:0,vert:0,runs:0});t.km+=+v.km||0;t.vert+=+v.vert||0;t.runs+=+v.runs||0;t.top=Math.max(t.top,+v.top||0)}));
+  Object.values(tot).forEach(t=>t.km=Math.round(t.km*10)/10);
+  const n=Object.keys(stats).length;$('#tripTitle').textContent='Whole holiday so far'+(n?' ('+n+' day'+(n===1?'':'s')+')':'');table($('#tripBody'),Object.values(tot))}
+
+function dayButtons(){const ds=Object.keys(stats).sort().reverse();
+  $('#days').innerHTML=ds.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===day}">${d===ymd(new Date())?'Today':esc(nice(d))}</button>`).join('');
+  $$('#days button').forEach(b=>b.onclick=()=>{day=b.dataset.d;history.replaceState(null,'','#'+day);dayButtons();tables();draw(true)})}
+
+let drawN=0;
+async function draw(fit){const my=++drawN;layers.forEach(l=>l.clearLayers());$('#passCard').hidden=true;
+  if(!day){$('#dayInfo').textContent='No ski days saved yet. Ian adds each day from the app.';return}
+  const s=stats[day];$('#dayInfo').textContent=nice(day,true)+(s&&s.t?' · map updated '+hm(s.t):'');
+  let d=cache[day];if(!d){try{d=cache[day]=await get('/challenge/days/'+day)}catch(e){$('#msg').textContent='Couldn’t load the map. Check signal and tap Refresh.';return}}
+  if(my!==drawN)return;
+  const p=(d&&d.p)||{};if(!Object.keys(p).length){$('#dayInfo').textContent+=' · no GPS tracks for this day';return}
+  if(!(await getKey())){$('#passCard').hidden=false;return}
+  const bounds=L.latLngBounds([]);let bad=0;
+  for(const[i,e]of Object.entries(p)){const t=await dec(e);if(my!==drawN)return;if(!t){bad++;continue}
+    for(const[lift,enc]of t.s||[]){const ll=polyDec(enc);if(ll.length<2)continue;ll.forEach(x=>bounds.extend(x));
+      if(lift)L.polyline(ll,{color:COLS[i],weight:2,opacity:.6,dashArray:'4 7'}).addTo(layers[i]);
+      else{L.polyline(ll,{color:'#fff',weight:7,opacity:.85}).addTo(layers[i]);L.polyline(ll,{color:COLS[i],weight:4,opacity:.95}).addTo(layers[i])}}}
+  if(bad){$('#passCard').hidden=false;$('#passMsg').textContent='That password didn’t unlock the tracks. Check it with Ian.'}
+  if(fit&&bounds.isValid())map.fitBounds(bounds,{padding:[20,20],maxZoom:15})}
+
+$('#passForm').onsubmit=e=>{e.preventDefault();const v=$('#pass').value.trim();if(v.length<3)return;save('famPass',v);key=null;$('#pass').value='';$('#passMsg').textContent='';draw(true)};
+
+async function refresh(first){$('#msg').textContent='Loading…';
+  try{const [n,s,t]=await Promise.all([get('/names'),get('/challenge/dayStats'),get('/challenge/trip')]);
+    if(Array.isArray(n)&&n.length===4){fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam)}
+    stats=s&&typeof s==='object'?s:{};trip=t||{};
+    $('#sub').textContent=(trip.resort?trip.resort+' · ':'')+'where everyone skied, day by day';
+    const ds=Object.keys(stats).sort();const want=decodeURIComponent(location.hash.slice(1));
+    if(!day||!stats[day])day=stats[want]?want:ds[ds.length-1]||null;
+    if(!first)cache={};
+    legend();dayButtons();tables();await draw(true);$('#msg').textContent='Updated '+hm(Date.now())}
+  catch(e){$('#msg').textContent='Couldn’t reach the family app. Check signal and tap Refresh.'}}
+$('#refresh').onclick=()=>refresh(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false)});
+legend();refresh(true);
+}
+</script>
+</body>
+</html>

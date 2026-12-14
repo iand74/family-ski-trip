@@ -152,7 +152,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 65</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 66</p>
 </section>
 
 <!-- GAMES -->
@@ -280,6 +280,12 @@ section[hidden]{display:none}
     <div class="scroll"><table class="st"><thead><tr><th>Skier</th><th>Distance</th><th>Top speed</th><th>Vertical</th><th>Runs</th></tr></thead><tbody id="stBody"></tbody></table></div>
     <p class="mute" style="font-size:13px;margin:8px 0 0">From Strava, once each day’s Alpine Ski activity is saved. Distance and vertical are downhill only — lifts left out. Best of the day in red. Some activities may come from Garmin devices.</p>
     <div class="row" style="margin-top:12px"><a class="btn" id="stConnect" style="text-decoration:none;background:#fc4c02" hidden>Connect my Strava</a><button class="ghost" id="stRefresh">Refresh</button><span class="mute" id="stMsg" aria-live="polite" style="font-size:14px"></span></div>
+    <div class="row" style="margin-top:10px"><a class="btn" href="diary.html" id="diaryLink" style="text-decoration:none;background:var(--deep)">🗺️ Open the ski diary</a></div>
+    <div id="dyAdmin" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <p style="margin:0 0 8px;font-weight:600">Ski diary map (Ian only)</p>
+      <div class="row"><button id="dyBtn">Update today’s map</button><input type="date" id="dyDate" aria-label="Which day to update" style="max-width:170px"></div>
+      <form id="dyKeyBox" hidden class="row" style="margin-top:8px"><input id="dyKey" type="password" placeholder="Diary key (TRACK_KEY in Cloudflare)" autocomplete="off"><button>Save</button></form>
+      <p class="mute" id="dyMsg" aria-live="polite" style="font-size:14px;margin:8px 0 0"></p></div>
     <div id="stReset" hidden style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
       <button class="ghost" id="strBtn" style="color:var(--red);border-color:var(--red)">Reset ski stats to zero</button>
       <div id="strAsk" hidden><p style="font-weight:600;margin:0 0 10px">Set everyone’s ski stats back to zero on all phones? Only skiing saved after this counts. Strava itself isn’t changed.</p>
@@ -1052,7 +1058,7 @@ const renderSt=()=>{if(!SW)return;$('#stCard').hidden=false;
   const cell=(r,k,u)=>{const v=k==='km'?(r.km/1.609344).toFixed(1):k==='top'?Math.round(r.top/1.609344).toLocaleString():Math.round(r[k]).toLocaleString();return r[k]>0&&r[k]===B[k]?`<b>${v}${u}</b>`:v+u};
   $('#stBody').innerHTML=rows.sort((a,b)=>b.km-a.km).map(r=>r.con?`<tr><td>${esc(r.n)}</td><td>${cell(r,'km',' mi')}</td><td>${cell(r,'top',' mph')}</td><td>${cell(r,'vert',' m')}</td><td>${cell(r,'runs','')}</td></tr>`
     :`<tr><td>${esc(r.n)}</td><td colspan="4" class="mute" style="text-align:left">${r.exp?'Strava sign-in expired — reconnect':'Not connected to Strava yet'}</td></tr>`).join('');
-  $('#stReset').hidden=!isAdmin();
+  $('#stReset').hidden=!isAdmin();$('#dyAdmin').hidden=!isAdmin();
   $('#stDay').textContent=stView==='today'?new Date().toLocaleDateString([], {weekday:'long',day:'numeric',month:'long'}):(dep?'Since '+new Date(dep+'T12:00').toLocaleDateString([], {day:'numeric',month:'long'}):'Last 45 days')};
 /* phones work out downhill distance, vertical and runs for new activities, then save them to the helper */
 const crunched=new Set();
@@ -1069,6 +1075,50 @@ const crunch=async list=>{let any=false;
       const r=d&&a&&a.length>10?skiCalc(d,a):{km:Math.round(j.dist/100)/10,vert:0,runs:0};
       const ok=await (await fetch(SW+'/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:j.id,dist:j.dist,...r})})).json();if(ok&&ok.ok)any=true}catch(e){}}
   if(any)setTimeout(()=>loadSt(false),500)};
+/* ski diary: Ian's phone turns each person's Strava GPS into a slimmed track, locks it with the
+   family password and saves it for diary.html. Lifts (going up) are kept apart so they draw dashed. */
+const polyEnc=pts=>{let o='',pa=0,pb=0;const e=v=>{v=v<0?~(v*2):v*2;let t='';while(v>=32){t+=String.fromCharCode((32|(v&31))+63);v=Math.floor(v/32)}return t+String.fromCharCode(v+63)};
+  for(const[a,b]of pts){const A=Math.round(a*1e5),B=Math.round(b*1e5);o+=e(A-pa)+e(B-pb);pa=A;pb=B}return o};
+const simplify=(pts,tol)=>{const n=pts.length;if(n<3)return pts;const ky=111320,kx=Math.cos(pts[0][0]*Math.PI/180)*111320,keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const st=[[0,n-1]];
+  while(st.length){const[a,b]=st.pop();const ax=pts[a][1]*kx,ay=pts[a][0]*ky,dx=pts[b][1]*kx-ax,dy=pts[b][0]*ky-ay,L=dx*dx+dy*dy;let md=0,mi=-1;
+    for(let i=a+1;i<b;i++){const px=pts[i][1]*kx-ax,py=pts[i][0]*ky-ay;let t=L?(px*dx+py*dy)/L:0;t=t<0?0:t>1?1:t;const ex=t*dx-px,ey=t*dy-py,d=ex*ex+ey*ey;if(d>md){md=d;mi=i}}
+    if(mi>0&&md>tol*tol){keep[mi]=1;st.push([a,mi],[mi,b])}}return pts.filter((_,i)=>keep[i])};
+const upMask=alt=>{const n=alt.length,w=5,ps=[0];for(let i=0;i<n;i++)ps.push(ps[i]+(+alt[i]||0));const sm=alt.map((_,i)=>{const a=Math.max(0,i-w),b=Math.min(n-1,i+w);return(ps[b+1]-ps[a])/(b-a+1)});
+  const ext=[];let mode=0,c=0;for(let i=1;i<n;i++){if(mode>=0&&sm[i]>sm[c]&&mode===1)c=i;else if(mode<=0&&sm[i]<sm[c]&&mode===-1)c=i;
+    if(mode===0){if(sm[i]>sm[0]+25){mode=1;c=i}else if(sm[i]<sm[0]-25){mode=-1;c=i}}
+    else if(mode===1&&sm[i]<sm[c]-25){ext.push(c);mode=-1;c=i}else if(mode===-1&&sm[i]>sm[c]+25){ext.push(c);mode=1;c=i}}
+  const pts=[0,...ext,n-1],m=new Uint8Array(n);for(let j=0;j<pts.length-1;j++)if(sm[pts[j+1]]>sm[pts[j]])for(let i=pts[j];i<=pts[j+1];i++)m[i]=1;return m};
+const gapM=(a,b)=>{const dy=(a[0]-b[0])*111320,dx=(a[1]-b[1])*111320*Math.cos(a[0]*Math.PI/180);return Math.hypot(dx,dy)};
+const toSegs=(ll,alt)=>{const n=ll.length;if(n<2)return[];const up=alt&&alt.length===n?upMask(alt):new Uint8Array(n),out=[];let cur=[ll[0]],lab=up[0];
+  const push=()=>{if(cur.length>=2)out.push([lab,polyEnc(simplify(cur,lab?15:5))])};
+  for(let i=1;i<n;i++){const gap=gapM(ll[i-1],ll[i])>300;if(gap||up[i]!==lab){if(!gap)cur.push(ll[i]);push();cur=[ll[i]];lab=up[i]}else cur.push(ll[i])}push();return out};
+window.__diary={toSegs,polyEnc,simplify,upMask};
+const dyLabel=()=>{const t=ymd(new Date()),d=$('#dyDate').value||t;$('#dyBtn').textContent=d===t?'Update today’s map':'Update map for '+new Date(d+'T12:00').toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})};
+$('#dyDate').value=ymd(new Date());$('#dyDate').max=ymd(new Date());$('#dyDate').onchange=dyLabel;dyLabel();
+$('#dyKeyBox').onsubmit=e=>{e.preventDefault();const v=$('#dyKey').value.trim();if(v.length<4)return;save('trackKey',v);$('#dyKeyBox').hidden=true;$('#dyKey').value='';$('#dyBtn').click()};
+let dyBusy=false;
+$('#dyBtn').onclick=async()=>{if(dyBusy||!isAdmin()||!SW)return;const m=t=>{$('#dyMsg').textContent=t};const D=$('#dyDate').value||ymd(new Date());
+  const key=load('trackKey','');if(!key){$('#dyKeyBox').hidden=false;m('Enter the diary key once: the TRACK_KEY you added in Cloudflare.');setTimeout(()=>$('#dyKey').focus(),50);return}
+  if(!(await getKey())){m('Set the family password first (Map tab → Where is everyone). The tracks are locked with it.');return}
+  const r=fbRef();if(!r){m('Not connected to the family app. Try again with signal.');return}
+  dyBusy=true;$('#dyBtn').disabled=true;
+  try{m('Checking Strava…');const d=await (await fetch(SW+'/stats?fresh=1')).json();if(!d||!Array.isArray(d.people))throw new Error('The Strava helper didn’t answer. Try again in a minute.');
+    const stats={},tracks={},noGps=[];
+    for(let i=0;i<4;i++){const p=d.people[i]||{},day=(p.days||{})[D];if(!p.connected||!day)continue;
+      if(!Array.isArray(day.ids))throw new Error('The Strava helper needs updating in Cloudflare first (paste in the new strava-worker.js).');
+      let km=0,vert=0,runs=0,segs=[];
+      for(const id of day.ids){m('Getting '+fam[i]+'’s track…');
+        const res=await fetch(`${SW}/streams?p=${i}&id=${encodeURIComponent(id)}&keys=latlng,altitude,distance`,{headers:{'x-key':key}});
+        if(res.status===403){const j=await res.json().catch(()=>({}));if(j.error==='no track key set')throw new Error('Add the TRACK_KEY secret in Cloudflare first (Worker → Settings → Variables and Secrets).');save('trackKey','');$('#dyKeyBox').hidden=false;throw new Error('That diary key doesn’t match the TRACK_KEY in Cloudflare. Enter it again.')}
+        if(!res.ok)continue;const s=await res.json();const ll=s.latlng&&s.latlng.data,al=s.altitude&&s.altitude.data,di=s.distance&&s.distance.data;
+        if(di&&al&&al.length>10){const c=skiCalc(di,al);km+=c.km;vert+=c.vert;runs+=c.runs}
+        if(Array.isArray(ll)&&ll.length>1)segs=segs.concat(toSegs(ll,al))}
+      stats[i]={km:Math.round((km||+day.km||0)*10)/10,top:Math.round(+day.top||0),vert:Math.round(vert||+day.vert||0),runs:runs||+day.runs||0};
+      if(segs.length)tracks[i]=await enc({s:segs});else noGps.push(fam[i])}
+    if(!Object.keys(stats).length){m('No Strava skiing found for that day yet. Check the activities are saved in Strava as Alpine Ski, then try again.');return}
+    m('Saving…');const t=Date.now();await r.child('challenge/dayStats/'+D).set({t,p:stats});await r.child('challenge/days/'+D).set({t,p:tracks});
+    const n=Object.keys(tracks).length;m('✅ Map updated for '+n+' skier'+(n===1?'':'s')+(noGps.length?' (no GPS from '+noGps.join(', ')+')':'')+'. Open the ski diary to see it.')}
+  catch(e){m('❌ '+(e&&e.message||'Something went wrong. Try again.'))}finally{dyBusy=false;$('#dyBtn').disabled=false}};
 const loadSt=fresh=>{if(!SW)return;$('#stMsg').textContent=fresh?'Checking Strava…':'';
   fetch(SW+'/stats'+(fresh?'?fresh=1':'')).then(r=>r.json()).then(d=>{if(!d||!Array.isArray(d.people))throw 0;stData=d;try{localStorage.setItem('ski_st',JSON.stringify(d))}catch(e){}
     $('#stMsg').textContent=(d.pending&&d.pending.length?'Working out new ski days… ':'Updated ')+new Date(d.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});renderSt();if(Array.isArray(d.pending)&&d.pending.length)crunch(d.pending)})

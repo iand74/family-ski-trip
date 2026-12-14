@@ -1,11 +1,14 @@
 // Family ski trip – Strava helper (Cloudflare Worker)
 // Keeps each person's Strava sign-in safely on Cloudflare and hands the app
-// daily ski totals only (distance, top speed, vertical, runs) – never routes or locations.
+// daily ski totals (distance, top speed, vertical, runs). GPS tracks for the ski diary
+// map are only handed out to a phone that knows the TRACK_KEY secret (Ian's).
 //
 // Settings it needs (Worker → Settings → Variables and Secrets):
 //   STRAVA_CLIENT_ID      (text)    from strava.com/settings/api
 //   STRAVA_CLIENT_SECRET  (secret)  from strava.com/settings/api
 //   APP_URL               (text)    https://iand74.github.io/family-ski-trip/
+//   TRACK_KEY             (secret)  any long password you make up – Ian types it once in the app
+//                                   to update the ski diary map. Without it, no GPS tracks are given out.
 // and a KV namespace bound with the variable name SKI.
 
 const SPORTS = ['AlpineSki', 'Snowboard'];
@@ -18,14 +21,14 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': new URL(env.APP_URL).origin,
       'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Allow-Headers': 'content-type,x-key',
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     try {
       if (url.pathname === '/connect') return connect(url, env);
       if (url.pathname === '/callback') return await callback(url, env);
       if (url.pathname === '/food') return await food(url, cors);
-      if (url.pathname === '/streams') return await streams(url, env, cors);
+      if (url.pathname === '/streams') return await streams(url, env, cors, req);
       if (url.pathname === '/save' && req.method === 'POST') return json(await saveAct(await req.json(), env), cors);
       if (url.pathname === '/stats') {
         const fresh = url.searchParams.get('fresh') === '1';
@@ -119,7 +122,8 @@ async function stats(env, fresh) {
     for (const a of acts) {
       const s = await activity(a, env);
       if (s.pending) pending.push({ p, id: String(a.id), dist: Math.round(a.distance) });
-      const d = days[s.date] || (days[s.date] = { km: 0, vert: 0, runs: 0, top: 0, n: 0 });
+      const d = days[s.date] || (days[s.date] = { km: 0, vert: 0, runs: 0, top: 0, n: 0, ids: [] });
+      d.ids.push(String(a.id));
       d.km += s.km; d.vert += s.vert; d.runs += s.runs; d.top = Math.max(d.top, s.top); d.n++;
     }
     for (const d of Object.values(days)) { d.km = Math.round(d.km * 10) / 10; d.vert = Math.round(d.vert); d.top = Math.round(d.top); }
@@ -143,13 +147,20 @@ async function activity(a, env) {
   return { ...base, pending: true };
 }
 
-// Hands a phone the distance + altitude readings (no locations) for one activity.
-async function streams(url, env, cors) {
+// Hands a phone the distance + altitude readings for one activity. GPS positions
+// (latlng, for the ski diary map) only with the right TRACK_KEY.
+async function streams(url, env, cors, req) {
   const p = url.searchParams.get('p'), id = url.searchParams.get('id');
   if (!/^[0-3]$/.test(p || '') || !/^\d{1,20}$/.test(id || '')) return json({ error: 'bad request' }, cors, 400);
+  const keys = (url.searchParams.get('keys') || 'distance,altitude').split(',').filter(k => ['distance', 'altitude', 'latlng'].includes(k));
+  if (!keys.length) keys.push('distance', 'altitude');
+  if (keys.includes('latlng')) {
+    if (!env.TRACK_KEY) return json({ error: 'no track key set' }, cors, 403);
+    if ((req.headers.get('x-key') || '') !== env.TRACK_KEY) return json({ error: 'wrong track key' }, cors, 403);
+  }
   const t = await token(p, env);
   if (!t || t.broken) return json({ error: 'not connected' }, cors, 404);
-  const r = await fetch(`https://www.strava.com/api/v3/activities/${id}/streams?keys=distance,altitude&key_by_type=true`,
+  const r = await fetch(`https://www.strava.com/api/v3/activities/${id}/streams?keys=${keys.join(',')}&key_by_type=true`,
     { headers: { Authorization: 'Bearer ' + t.access } });
   return new Response(r.body, { status: r.status, headers: { 'content-type': 'application/json', ...cors } });
 }

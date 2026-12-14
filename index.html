@@ -125,7 +125,7 @@ section[hidden]{display:none}
 .check{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .check input{min-height:0;width:22px;height:22px;accent-color:var(--green)}
 .check.done span{text-decoration:line-through;color:var(--mute)}
-.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}</style>
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.person{border:1px solid var(--line);border-radius:12px;padding:10px}.person .nm{width:100%;font-weight:700}.bw{display:flex;gap:8px;margin-top:8px}.bw label{flex:1;font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:3px;min-width:0}.bw span{display:flex;align-items:center;gap:4px;color:var(--ink,inherit);font-size:15px}.bw input{width:100%;min-width:0}.bhint{font-size:13px;margin-top:6px}</style>
 <section id="trip" class="band">
   <h2>The trip</h2>
   <div class="grid2">
@@ -141,8 +141,9 @@ section[hidden]{display:none}
       <h3>The family</h3>
       <p id="meLine" style="font-weight:600;margin:6px 0 0"></p>
       <div class="secret" id="pinShow" hidden>Admin PIN: <b data-s="pin">•••••</b> <button type="button" class="ghost" data-t="pin">Show</button></div>
-      <p class="mute">Names used in games and the points battle. Only the admin can change them.</p>
+      <p class="mute">Names used in games and the points battle (only Ian can change names). Everyone can fill in height and weight for ski length and binding settings.</p>
       <div class="names" id="names"></div>
+      <div class="row" style="margin-top:12px"><button class="ghost" id="copyBody">Copy for the ski hire shop</button><span class="mute" id="copyBodyMsg" aria-live="polite"></span></div>
 
     </div>
   </div>
@@ -151,7 +152,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 64</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 65</p>
 </section>
 
 <!-- GAMES -->
@@ -426,9 +427,21 @@ show(load('tab','trip'));
 
 /* family */
 let fam=load('fam',['Player 1','Player 2','Player 3','Player 4']);
-const renderNames=()=>{let ro=false;try{ro=!isAdmin()}catch(e){}$('#names').innerHTML=fam.map((n,i)=>`<input data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}"${ro?' disabled':''}>`).join('');
-  $$('#names input').forEach(x=>x.oninput=()=>{fam[x.dataset.i]=x.value||('Player '+(+x.dataset.i+1));save('fam',fam);renderBattle();renderWho()})};
+var famBody=load('famBody',[{},{},{},{}]);if(!Array.isArray(famBody))famBody=[{},{},{},{}];
+const htM=v=>{v=parseFloat(String(v).replace(',','.'));if(!isFinite(v)||v<=0)return null;if(v>3)v=v/100;return v>=0.8&&v<=2.3?Math.round(v*100)/100:null};
+const wtK=v=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>=15&&v<=200?Math.round(v*10)/10:null};
+const bodyHint=i=>{const b=famBody[i]||{};const h=htM(b.h),w=wtK(b.w);return (h?h.toFixed(2)+' m = '+Math.round(h*100)+' cm':'')+(h&&w?' · ':'')+(w?w+' kg':'')||'Enter height and weight for ski and binding setup'};
+const pushBody=(()=>{const t={};return(i)=>{const k=i==null?'all':i;clearTimeout(t[k]);t[k]=setTimeout(()=>{if(typeof ref==='undefined'||!ref)return;const one=j=>({h:(famBody[j]||{}).h||'',w:(famBody[j]||{}).w||''});(i==null?ref.child('challenge/body').set([0,1,2,3].map(one)):ref.child('challenge/body/'+i).set(one(i))).catch(()=>{})},700)}})();
+const renderNames=()=>{let ro=false;try{ro=!isAdmin()}catch(e){}$('#names').innerHTML=fam.map((n,i)=>{const b=famBody[i]||{};return `<div class="person"><input class="nm" data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}"${ro?' disabled':''}>
+    <div class="bw"><label>Height<span><input class="bh" data-i="${i}" inputmode="decimal" placeholder="e.g. 1.75" value="${esc(String(b.h||''))}" aria-label="${esc(n)} height in metres"> m</span></label><label>Weight<span><input class="bk" data-i="${i}" inputmode="decimal" placeholder="e.g. 65" value="${esc(String(b.w||''))}" aria-label="${esc(n)} weight in kg"> kg</span></label></div>
+    <div class="mute bhint" data-i="${i}">${esc(bodyHint(i))}</div></div>`}).join('');
+  $$('#names input.nm').forEach(x=>x.oninput=()=>{fam[x.dataset.i]=x.value||('Player '+(+x.dataset.i+1));save('fam',fam);renderBattle();renderWho()});
+  $$('#names input.bh,#names input.bk').forEach(x=>{x.oninput=()=>{const i=+x.dataset.i;famBody[i]=famBody[i]||{};famBody[i][x.classList.contains('bh')?'h':'w']=x.value.trim();save('famBody',famBody);$(`.bhint[data-i="${i}"]`).textContent=bodyHint(i);pushBody(i)};
+    x.onblur=()=>{const i=+x.dataset.i,b=famBody[i]||{};if(x.classList.contains('bh')){const h=htM(b.h);if(h){b.h=h.toFixed(2);x.value=b.h}}else{const w=wtK(b.w);if(w){b.w=String(w);x.value=b.w}}save('famBody',famBody);pushBody(i)}})};
+const applyBody=v=>{if(!Array.isArray(v)&&!(v&&typeof v==='object'))return;for(let i=0;i<4;i++){const o=v[i]||{};famBody[i]={h:String(o.h||'').slice(0,8),w:String(o.w||'').slice(0,8)}}save('famBody',famBody);
+  $$('#names input.bh,#names input.bk').forEach(x=>{if(document.activeElement===x)return;const b=famBody[+x.dataset.i]||{};x.value=x.classList.contains('bh')?(b.h||''):(b.w||'')});$$('#names .bhint').forEach(d=>d.textContent=bodyHint(+d.dataset.i))};
 renderNames();
+$('#copyBody').onclick=async()=>{const t=fam.map((n,i)=>{const b=famBody[i]||{},h=htM(b.h),w=wtK(b.w);return n+': '+(h?h.toFixed(2)+' m ('+Math.round(h*100)+' cm)':'height ?')+', '+(w?w+' kg':'weight ?')}).join('\n');try{await navigator.clipboard.writeText(t);$('#copyBodyMsg').textContent='Copied ✓'}catch(e){$('#copyBodyMsg').textContent=t}};
 let me=load('me',null);
 const PIN_HASH='c17d2ec8c2a1c9eadc979e91754059df46842116838439192be05ab5575ab64e';
 const sha=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -448,7 +461,7 @@ function renderSecrets(){const ad=typeof isAdmin==='function'&&isAdmin();$('#pin
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.secret button');if(!t||!isAdmin())return;const b=t.parentElement.querySelector('b');
   const open=b.dataset.open==='1';b.textContent=open?'•••••':SECRETS[t.dataset.t]();b.dataset.open=open?'':'1';t.textContent=open?'Show':'Hide'});
 const renderMe=()=>{setTimeout(renderSecrets,0);$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input.nm').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -1009,8 +1022,9 @@ $('#names').addEventListener('input',pushNames);
     ()=>setSync(false,'Couldn’t reach the shared scoreboard — check the Firebase rules.'));
   r.child('names').on('value',s=>{const n=s.val();if(!Array.isArray(n)||n.length!==4)return;
     fam=n.map((x,i)=>String(x||'Player '+(i+1)));save('fam',fam);
-    $$('#names input').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
+    $$('#names input.nm').forEach(x=>{if(x!==document.activeElement)x.value=fam[x.dataset.i]});renderBattle();renderWho();if(!$('#meSheet').hidden)askMe();renderMe()});
   r.child('challenge/trip').on('value',s=>{const tr=s.val();if(tr){let ch=false;if(typeof tr.resort==='string'&&tr.resort!==res.value&&document.activeElement!==res){res.value=tr.resort;save('resort',tr.resort);ch=true}if(typeof tr.dep==='string'&&tr.dep!==dep.value){dep.value=tr.dep;save('dep',tr.dep);ch=true}if(ch){tick();pmResort()}}});
+  r.child('challenge/body').on('value',s=>{const v=s.val();if(v)applyBody(v);else pushBody()});
   r.child('challenge/hs').on('value',s=>{const v=s.val()||{};hs={};['slalom','ava','run','air','race1','race2','race3','race4'].forEach(g=>{hs[g]={};const o=v[g]||{};for(const k in o)if(/^[0-3]$/.test(k)&&isFinite(+o[k]))hs[g][k]=+o[k]});if(typeof renderHs==='function')renderHs()});
   r.child('challenge/meet').on('value',s=>{meet=s.val();if(typeof renderMeet==='function')renderMeet()});
   r.child('challenge/loc').on('value',s=>{locRaw=s.val()||{};if(typeof readLocs==='function')readLocs()});

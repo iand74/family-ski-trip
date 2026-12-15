@@ -152,7 +152,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 68</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 69</p>
 </section>
 
 <!-- GAMES -->
@@ -1233,7 +1233,9 @@ $('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim()
 let locCode=null,locErr='';const pushSt=()=>{const r=fbRef();if(r&&me!==null&&locCode)r.child('challenge/locSt/'+me).set({s:locCode,t:Date.now(),v:63,e:locCode==='ok'?'':locErr}).catch(()=>{})};
 const locMsg=(t,ok,code)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}if(code){locCode=code;pushSt()}};
 setTimeout(pushSt,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pushSt,3000)});
-async function sendLoc(){const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
+const geoOK=async()=>{try{if(!navigator.permissions||!navigator.permissions.query)return false;const p=await navigator.permissions.query({name:'geolocation'});return p.state==='granted'}catch(e){return false}};
+async function sendLoc(quiet){if(quiet===true&&!(await geoOK())){if(locCode!=='ok')locMsg('📍 Tap “Update & show” on the Map tab to send your location.',true,'tap');return}
+  const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
   if(me===null){locMsg('❌ This phone hasn’t said who it is — tap the name button at the top of the Trip tab.');return}
   if(!load('famPass','')){locMsg('🔑 Enter the family password below (Ian knows it) to start sharing.',false,'nopass');needPass();return}
   locMsg('⏳ Finding your location…',true,'finding');let p;
@@ -1245,7 +1247,7 @@ async function sendLoc(){const r=fbRef();if(!r){locMsg('❌ Not connected to the
   try{const e=await enc(p);if(!e)throw new Error('could not lock it with the password');await r.child('challenge/loc/'+me).set({...e,t:Date.now()});
     locMsg('✅ Sharing — sent at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'. Updates whenever the app is open.',true,'ok')}
   catch(x){locMsg('❌ Found you but couldn’t send it ('+String(x&&x.message||x).slice(0,60)+'). Check signal and tap “Update & show”.',false,'sendfail')}}
-const LOCWHY={off:'has sharing switched off',blocked:'location is blocked on their phone',nopass:'needs the family password',timeout:'phone can’t get a GPS fix',nofix:'phone can’t get a location',sendfail:'found but couldn’t send',finding:'finding location…',ok:'sent, waiting…'};
+const LOCWHY={tap:'hasn’t sent a location yet (needs to tap Update & show)',off:'has sharing switched off',blocked:'location is blocked on their phone',nopass:'needs the family password',timeout:'phone can’t get a GPS fix',nofix:'phone can’t get a location',sendfail:'found but couldn’t send',finding:'finding location…',ok:'sent, waiting…'};
 const locWhy=i=>{const x=locSt&&locSt[i];if(!x||!x.s)return 'not opened the new app yet';return (LOCWHY[x.s]||'not sharing')+(x.s==='finding'||x.s==='ok'?'':' · '+ago(+x.t))+(x.e&&x.s!=='ok'?String(x.e).slice(0,100):'')};
 async function readLocs(){locs={};const keyed=!!load('famPass','');
   for(const [i,v] of Object.entries(locRaw||{})){if(!/^[0-3]$/.test(i)||!v||Date.now()-(+v.t||0)>12*3600000)continue;const p=keyed?await dec(v):null;locs[i]={t:+v.t,p}}
@@ -1258,7 +1260,7 @@ function drawPins(){if(!pm||!window.L)return;if(pinLayer)pinLayer.remove();pinLa
 function fitAll(){if(!pm)return;const pts=Object.values(locs).filter(l=>l.p).map(l=>[l.p.lat,l.p.lon]);if(meetPinLL)pts.push(meetPinLL);
   if(pts.length===1)pm.setView(pts[0],15);else if(pts.length)pm.fitBounds(pts,{padding:[50,50],maxZoom:16})}
 $('#shareLoc').checked=!!load('shareLoc',false);if(!$('#shareLoc').checked)setTimeout(()=>locMsg('Not sharing — tick the box above to share your location.',false,'off'),0);
-async function mapOpened(){scrollTo(0,0);mapMode('all');if($('#shareLoc').checked&&load('famPass',''))await sendLoc();await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
+async function mapOpened(){scrollTo(0,0);mapMode('all');if($('#shareLoc').checked&&load('famPass',''))await sendLoc(true);await readLocs();let n=0;const w=setInterval(()=>{if(pm||++n>20){clearInterval(w);if(pm){pm.invalidateSize();fitAll()}}},150)}
 $('#mapAll').onclick=async()=>{mapMode('all');if(!pm){mapStat('The map appears once Ian has entered the resort on the Trip tab.');return}
   if(!load('famPass','')){mapStat('Set the family password below to see everyone.');needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}
   mapStat('Updating everyone…');if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll();
@@ -1267,9 +1269,9 @@ $('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checke
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
   scrollTo({top:0,behavior:'smooth'});setTimeout(fitAll,400)};
-setInterval(()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc();if(!document.hidden){readLocs();renderMeet()}},30*60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc()});
-setTimeout(()=>{if($('#shareLoc').checked)sendLoc()},4000);
+setInterval(()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc(true);if(!document.hidden){readLocs();renderMeet()}},30*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc(true)});
+setTimeout(()=>{if($('#shareLoc').checked)sendLoc(true)},4000);
 async function renderMeet(){const m=meet&&typeof meet.place==='string'&&+meet.at?meet:null;
   if(!m||Date.now()>m.at+30*60000){$('#meetBar').hidden=true;$('#meetInfo').textContent='No meet-up set.';meetPinLL=null;drawPins();return}
   const tm=new Date(m.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),mins=Math.round((m.at-Date.now())/60000);

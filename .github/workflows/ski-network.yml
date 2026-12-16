@@ -1,0 +1,26 @@
+name: Fetch lift and piste network
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download lifts and pistes for Espace San Bernardo from OpenStreetMap
+        run: |
+          Q='[out:json][timeout:120];(way["aerialway"](45.59,6.78,45.73,6.96);way["piste:type"="downhill"](45.59,6.78,45.73,6.96);relation["piste:type"="downhill"](45.59,6.78,45.73,6.96););out geom;'
+          for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter https://overpass.kumi.systems/api/interpreter; do
+            echo "trying $u"
+            if curl -sS -m 180 --data-urlencode "data=$Q" "$u" -o raw.json && python3 -c "import json;d=json.load(open('raw.json'));assert len(d['elements'])>50;print(len(d['elements']),'elements')"; then break; fi
+            rm -f raw.json
+          done
+          test -f raw.json
+          mv raw.json data/osm-ski-raw.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data/osm-ski-raw.json
+          git commit -m "Lift and piste network data from OpenStreetMap" || echo "no change"
+          git push

@@ -153,7 +153,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 71</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 72</p>
 </section>
 
 <!-- GAMES -->
@@ -414,6 +414,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
   .rt-steps{list-style:none;padding:0;margin:10px 0 0}.rt-steps li{display:grid;grid-template-columns:30px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);align-items:start}.rt-steps li:last-child{border-bottom:0}
   .rt-steps .ic{font-size:20px;line-height:1.2}.rt-steps small{color:var(--mute)}.rt-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 2px;vertical-align:middle;border:1px solid #fff8}
   .rt-warn{background:light-dark(#fff4d6,#3a2f10);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px}</style>
+  <style>html.guest [data-noguest]{display:none!important}</style>
   <div class="card" id="rtCard"><h3>Get me there</h3>
     <p class="mute" style="margin:4px 0 0;font-size:14px">Pick where you want to go. It works out the quickest way on the lifts and pistes and draws it on the map above.</p>
     <label style="display:block;margin-top:10px;font-weight:600">From <select id="rtFrom" style="margin-left:6px;max-width:100%"><option value="me">📍 Where I am now</option></select></label>
@@ -430,7 +431,7 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
   <div class="card" id="foodCard"><div class="row" style="justify-content:space-between"><h3>Food nearby</h3><button id="foodBtn" style="background:#f28c28">Find food near me</button></div>
     <p class="mute" id="foodMsg" style="margin:6px 0 0;font-size:14px">Restaurants, cafés, bars and mountain huts closest to where you are, from OpenStreetMap. Distances are as the crow flies — check the piste map for the route.</p>
     <ul class="food" id="foodList"></ul></div>
-  <div class="card" id="whereCard"><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
+  <div class="card" id="whereCard" data-noguest><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
     <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label><p id="locStat" style="font-size:15px;font-weight:600;margin:6px 0 0"></p>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
     <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
@@ -447,6 +448,9 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
 <script src="config.js"></script>
 <script>
 {
+/* guest view: ?guest opens the app for a visitor (no 'Whose phone is this?', nothing saved for the family); ?guest=0 switches it off */
+const GUEST=(()=>{try{const g=new URLSearchParams(location.search).get('guest');if(g!==null)localStorage.setItem('ski_guest',JSON.stringify(!/^(0|no|off|false)$/i.test(g)));return !!JSON.parse(localStorage.getItem('ski_guest')||'false')}catch(e){return false}})();
+if(GUEST)document.documentElement.classList.add('guest');
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{const v=localStorage.getItem('ski_'+k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -493,7 +497,7 @@ const wtK=v=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)&&v>=15
 const bodyHint=i=>{const b=famBody[i]||{};const h=htM(b.h),w=wtK(b.w);return (h?h.toFixed(2)+' m = '+Math.round(h*100)+' cm':'')+(h&&w?' · ':'')+(w?w+' kg':'')||'Enter height and weight for ski and binding setup'};
 const pushBody=(()=>{const t={};return(i)=>{const k=i==null?'all':i;clearTimeout(t[k]);t[k]=setTimeout(()=>{if(typeof ref==='undefined'||!ref)return;const one=j=>({h:(famBody[j]||{}).h||'',w:(famBody[j]||{}).w||''});(i==null?ref.child('challenge/body').set([0,1,2,3].map(one)):ref.child('challenge/body/'+i).set(one(i))).catch(()=>{})},700)}})();
 const renderNames=()=>{let ro=false;try{ro=!isAdmin()}catch(e){}$('#names').innerHTML=fam.map((n,i)=>{const b=famBody[i]||{};return `<div class="person"><input class="nm" data-i="${i}" value="${esc(n)}" aria-label="Family member ${i+1}"${ro?' disabled':''}>
-    <div class="bw"><label>Height<span><input class="bh" data-i="${i}" inputmode="decimal" placeholder="e.g. 1.75" value="${esc(String(b.h||''))}" aria-label="${esc(n)} height in metres"> m</span></label><label>Weight<span><input class="bk" data-i="${i}" inputmode="decimal" placeholder="e.g. 65" value="${esc(String(b.w||''))}" aria-label="${esc(n)} weight in kg"> kg</span></label></div>
+    <div class="bw"><label>Height<span><input class="bh" data-i="${i}" inputmode="decimal" placeholder="e.g. 1.75"${GUEST?' disabled':''} value="${esc(String(b.h||''))}" aria-label="${esc(n)} height in metres"> m</span></label><label>Weight<span><input class="bk" data-i="${i}" inputmode="decimal" placeholder="e.g. 65"${GUEST?' disabled':''} value="${esc(String(b.w||''))}" aria-label="${esc(n)} weight in kg"> kg</span></label></div>
     <div class="mute bhint" data-i="${i}">${esc(bodyHint(i))}</div></div>`}).join('');
   $$('#names input.nm').forEach(x=>x.oninput=()=>{fam[x.dataset.i]=x.value||('Player '+(+x.dataset.i+1));save('fam',fam);renderBattle();renderWho()});
   $$('#names input.bh,#names input.bk').forEach(x=>{x.oninput=()=>{const i=+x.dataset.i;famBody[i]=famBody[i]||{};famBody[i][x.classList.contains('bh')?'h':'w']=x.value.trim();save('famBody',famBody);$(`.bhint[data-i="${i}"]`).textContent=bodyHint(i);pushBody(i)};
@@ -503,6 +507,8 @@ const applyBody=v=>{if(!Array.isArray(v)&&!(v&&typeof v==='object'))return;for(l
 renderNames();
 $('#copyBody').onclick=async()=>{const t=fam.map((n,i)=>{const b=famBody[i]||{},h=htM(b.h),w=wtK(b.w);return n+': '+(h?h.toFixed(2)+' m ('+Math.round(h*100)+' cm)':'height ?')+', '+(w?w+' kg':'weight ?')}).join('\n');try{await navigator.clipboard.writeText(t);$('#copyBodyMsg').textContent='Copied ✓'}catch(e){$('#copyBodyMsg').textContent=t}};
 let me=load('me',null);
+if(GUEST)me=null;
+const guestToast=t=>{let el=document.getElementById('gToast');if(!el){el=document.createElement('div');el.id='gToast';el.setAttribute('role','status');el.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0c1b2e;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw;text-align:center;box-shadow:0 6px 20px #0005';document.body.appendChild(el)}el.textContent=t;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,2600)};
 const PIN_HASH='c17d2ec8c2a1c9eadc979e91754059df46842116838439192be05ab5575ab64e';
 const sha=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
 let adm=load('adm',false);
@@ -520,8 +526,9 @@ function renderSecrets(){const ad=typeof isAdmin==='function'&&isAdmin();$('#pin
   $$('.secret b').forEach(b=>{b.textContent='•••••';b.dataset.open=''});$$('.secret button').forEach(x=>x.textContent='Show')}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.secret button');if(!t||!isAdmin())return;const b=t.parentElement.querySelector('b');
   const open=b.dataset.open==='1';b.textContent=open?'•••••':SECRETS[t.dataset.t]();b.dataset.open=open?'':'1';t.textContent=open?'Show':'Hide'});
-const renderMe=()=>{setTimeout(renderSecrets,0);$('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
-  $('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input.nm').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
+const renderMe=()=>{setTimeout(renderSecrets,0);if(GUEST){$('#meLine').innerHTML='👋 <b>Guest view</b>: play the games and look around. Nothing you do is saved for the family. <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">I’m one of the family</button>';$('#meCh').onclick=()=>{save('guest',false);location.replace(location.pathname+location.hash)};}
+  else $('#meLine').innerHTML=me===null?'<button class="ghost" id="meCh">Set whose phone this is</button>':`This is ${esc(fam[me])}’s phone · <button class="ghost" id="meCh" style="min-height:36px;padding:4px 10px">Change</button>`;
+  if(!GUEST)$('#meCh').onclick=askMe;const ad=isAdmin();$('#reset').hidden=!ad;$('#dep').disabled=!ad;$('#resort').disabled=!ad;$('#adminNote').hidden=ad;$('#mapAdd').hidden=!ad;$('#meetForm').hidden=!ad;$$('#names input.nm').forEach(x=>x.disabled=!ad);if(typeof renderSt==='function'&&SW)renderSt();if(typeof mapNote==='function')mapNote();if(typeof renderQuiz==='function'&&!qz)renderQuiz();if(typeof renderBattle==='function')renderBattle()};
 
 /* countdown */
 const dep=$('#dep'),res=$('#resort');
@@ -1030,7 +1037,7 @@ const clearAward=g=>{const el=$('#aw-'+g);if(el)el.innerHTML=''};
 const CH=[["First boots on, first lift up tomorrow morning",3],["Spot a chamois, ibex or marmot (photo or it didn't happen)",3],["Best wipeout of the day — family vote",2],["Smoothest run of the day — family vote",3],["Ski a green, blue, red and black today",4],["Order lunch entirely in the local language",3],["10 turns of perfect snowplough on a red (comedy points)",2],["Ski 20 m switch (backwards) on a gentle blue",3],["Ski a whole run without poles",2],["Find the highest lift in the resort and take a summit photo",4],["Say hello to the lift operator in the local language every lift today",1],["Best action photo of another family member",2],["Tidiest parallel turns on the last run — judges' decision",3],["Last one into the chalet after the final run does dishes. First one in gets…",2],["Learn one fact about the resort and teach it at dinner",2],["Find the best hot chocolate on the mountain (taste test required)",2],["Do a perfect hockey stop next to the family without spraying anyone",2],["Name every peak you can see from the top station",3],["Longest chairlift ride without anyone checking a phone",1],["Ski the whole of the longest run in the resort",4]];
 let pts=load('pts',[0,0,0,0]),log=load('log',[]),cur=load('cur',null);
 const setSync=(on,msg)=>{const s=$('#sync');s.textContent=msg;s.style.color=on?'var(--green)':'var(--mute)'};
-const award=(i,p,why)=>{const e={i,p,why,t:Date.now()};
+const award=(i,p,why)=>{if(GUEST){guestToast('Guest view: points aren’t added to the family leaderboard');return}const e={i,p,why,t:Date.now()};
   if(ref){ref.child('points').push(e);return}
   pts[i]+=p;log.unshift(e);save('pts',pts);save('log',log);renderBattle()};
 const renderBattle=()=>{const max=Math.max(1,...pts);const ord=fam.map((n,i)=>({n,i,p:pts[i]})).sort((a,b)=>b.p-a.p);
@@ -1201,7 +1208,7 @@ if(SW){stData=load('st',null);renderSt();loadSt(false);setInterval(()=>{if(!docu
   const q=new URLSearchParams(location.search).get('strava');if(q){show('battle');
     $('#stMsg').textContent={ok:'Strava connected ✓',denied:'Strava connection cancelled.',noactivity:'Please tick “View data about your activities” when connecting.',error:'Something went wrong connecting Strava — try again.'}[q]||'';
     history.replaceState(null,'',location.pathname+'#battle');if(q==='ok')loadSt(true)}}
-renderMe();if(me===null)askMe();
+renderMe();if(me===null&&!GUEST)askMe();
 
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let reloaded=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
@@ -1354,7 +1361,7 @@ let locCode=null,locErr='';const pushSt=()=>{const r=fbRef();if(r&&me!==null&&lo
 const locMsg=(t,ok,code)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}if(code){locCode=code;pushSt()}};
 setTimeout(pushSt,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pushSt,3000)});
 const geoOK=async()=>{try{if(!navigator.permissions||!navigator.permissions.query)return false;const p=await navigator.permissions.query({name:'geolocation'});return p.state==='granted'}catch(e){return false}};
-async function sendLoc(quiet){if(quiet===true&&!(await geoOK())){if(locCode!=='ok')locMsg('📍 Tap “Update & show” on the Map tab to send your location.',true,'tap');return}
+async function sendLoc(quiet){if(GUEST)return;if(quiet===true&&!(await geoOK())){if(locCode!=='ok')locMsg('📍 Tap “Update & show” on the Map tab to send your location.',true,'tap');return}
   const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
   if(me===null){locMsg('❌ This phone hasn’t said who it is — tap the name button at the top of the Trip tab.');return}
   if(!load('famPass','')){locMsg('🔑 Enter the family password below (Ian knows it) to start sharing.',false,'nopass');needPass();return}

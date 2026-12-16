@@ -94,8 +94,8 @@ input,select{font:16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border
 <div class="meetBar" id="meetBar" hidden><b id="meetWhen"></b><span id="meetWhere"></span><button id="meetGo" hidden>Show on map</button></div>
 
 <style>
-nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{background:none;color:var(--mute);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;color:var(--mute);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:13px;white-space:nowrap}
 nav.tabs button{position:relative}
 nav.tabs button[aria-selected=true]{color:var(--blue);font-weight:700;background:light-dark(#e6effa,#1a3354)}
 nav.tabs button[aria-selected=true]::before{content:'';position:absolute;top:0;left:18%;right:18%;height:4px;border-radius:0 0 4px 4px;background:var(--blue)}
@@ -110,6 +110,7 @@ section[hidden]{display:none}
   <button role="tab" data-t="battle"><i style="background:var(--red);transform:rotate(45deg) scale(.85)"></i>Battle</button>
   <button role="tab" data-t="map"><i style="background:var(--gold);border-radius:50% 50% 50% 0;transform:rotate(-45deg)"></i>Map</button>
   <button role="tab" data-t="slopes"><i style="background:var(--ink);transform:rotate(45deg) scale(.85)"></i>Slopes</button>
+  <button role="tab" data-t="events"><i style="background:#e0218a;border-radius:50%;transform:scale(.9)"></i>Events</button>
 </nav>
 
 <style>.sheet[hidden]{display:none!important}
@@ -152,7 +153,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 69</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 70</p>
 </section>
 
 <!-- GAMES -->
@@ -382,6 +383,22 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <div class="card"><h3>Family plan</h3><ul style="padding-left:1.2em;margin-bottom:0"><li>Agree a meeting point and time if anyone gets split up.</li><li>Phones die fast in the cold — inside pocket, plus a power bank.</li><li>UV gets stronger with altitude and snow reflects it: SPF 50, lip balm, cat. 3–4 goggles.</li><li>Drink water at lunch — altitude dehydrates you fast.</li><li>Take GHIC/EHIC and travel insurance details with you, covering winter sports.</li></ul></div>
   </div>
 </section>
+<!-- EVENTS -->
+<section id="events" class="band" hidden>
+  <h2>What’s on in La Rosière</h2>
+  <style>.evdays{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.evdays::-webkit-scrollbar{display:none}.evdays button{flex:0 0 auto;border-radius:999px;padding:8px 14px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+  #evFilter{display:flex;flex-wrap:wrap;gap:6px}#evFilter button{flex:1 1 auto;padding:8px 10px;font-size:15px}
+  .evdays button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .ev{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}.ev:last-child{border-bottom:0}
+  .ev .tm{font:800 18px "Barlow Condensed",sans-serif;color:var(--blue)}.ev b{display:block}.ev .d{font-size:14px;color:var(--mute)}
+  .ev.pick{background:light-dark(#fff6df,#3a2f10);border-radius:10px;padding:10px 8px;margin:4px -8px;border-bottom:0}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin:3px 4px 0 0;background:light-dark(#e6effa,#1a3354);color:var(--blue)}.tag.free{background:light-dark(#e3f6ea,#143a24);color:#1a8f4a}</style>
+  <div class="card"><div class="evdays" id="evDays" role="group" aria-label="Pick a day"></div>
+    <div class="seg" role="group" id="evFilter" style="margin:0 0 6px"><button data-f="all" aria-pressed="true">Everything</button><button data-f="pick" aria-pressed="false">⭐ Our picks</button><button data-f="free" aria-pressed="false">Free</button></div>
+    <h3 id="evTitle" style="margin:10px 0 0"></h3><div id="evList"></div></div>
+  <div class="card"><h3>Every day this week</h3><div id="evDaily"></div></div>
+  <p class="mute" style="font-size:13px">From the La Rosière tourist office events listing, checked 16 December 2026. Paid activities need booking with the organiser (ESF, Evolution 2, the Guides Office). Times can change, so check at the tourist office. <a href="https://www.larosiere.net/en/agenda/?semaine=du-19-12-2026-au-25-12-2026" target="_blank" rel="noopener" style="color:var(--blue)">Full listings and booking</a></p>
+</section>
 <!-- MAP -->
 <section id="map" class="band" hidden>
   <h2>Family map</h2>
@@ -427,6 +444,28 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
   h+=`<circle class="fl" cx="${x.toFixed(0)}" cy="0" r="${r}" fill="#fff" opacity="${(.45+Math.random()*.5).toFixed(2)}" style="--t:${t}s;--dl:${dl}s;--dx:${dx}px"/>`}g.innerHTML=h}
  const rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');window.heroAnim=on=>{try{if(!svg)return;if(on&&!(rm&&rm.matches))svg.unpauseAnimations();else svg.pauseAnimations()}catch(e){}};
  heroAnim(true);document.addEventListener('visibilitychange',()=>heroAnim(!document.hidden&&!document.body.classList.contains('mapmode')))}
+/* what's on: La Rosière events 19–25 Dec 2026 (tourist office listing, checked 16 Dec) */
+{const F='Free',P='Paid';
+const EVDAILY=[['15:00','Christmas Market','Local producers and craftspeople, Savoyard food. Every day.',F],['15:00','Meet Santa','At the Christmas market, Chemin de la Forêt. Sun 20 – Thu 24.',F],['16:30','The Trail of Lights','Lit-up walk through the forest on the Chemin de la Forêt. Every day.',F],['','The Magic of Christmas','Lit-up forest, market and Santa, from the tourist office. Every day.',P]];
+const EV={'2026-12-19':[['19:00','Avalanche risk awareness evening','Talk with the ski patrol about avalanche risk, then a free drink.',F,'',1]],
+'2026-12-20':[['14:00','Off-piste safety pack introduction (ESF)','Snow front, La Rosière Centre. Intro to off-piste safety.',F,'',1],['14:30','First Traces (Evolution 2)','Beginner snowshoe outing.',P,'8+'],['14:30','Snowshoe introduction (Guides Office x ESF)','Beginner snowshoe outing.',P,'5+'],['16:00','Magnet workshop','Le Ruitor cinema. Family craft session.',F]],
+'2026-12-21':[['07:00','Ski touring sunrise (Evolution 2)','Ski touring at dawn.',P],['09:15','Great Air (Evolution 2)','Snowshoe outing.',P,'6+'],['09:30','Nordic walking','On the snowy trails.',P],['13:30','Panorama Mont Blanc snowshoes','From the ESF. Mont Blanc views.',P,'12+'],['17:00','Welcome to La Rosière','Snow front, La Rosière Centre. Welcome from the entertainment team.',F],['17:30','Torchlight descent and ski instructors’ show (ESF)','Snow front, La Rosière Centre.',F,'',1],['17:30','Night snowshoeing introduction','From the snow front.',P,'6+'],['18:00','Apérando by night (Evolution 2)','Night snowshoe walk ending with a Savoyard drink.',P,'8+']],
+'2026-12-22':[['09:00','Ski touring to the Little St Bernard Pass (Evolution 2)','Ski touring up to the pass.',P,'',1],['09:15','Secrets of the Forest (Evolution 2)','Snowshoes, tracking animal prints.',P,'8+'],['10:00','Apéro snowshoes','Guides Office. Snowshoe walk with a Savoyard snack.',P,'5+'],['13:45','Panorama of the Ridges (Evolution 2)','Snowshoe walk to the Roc Noir viewpoints.',P,'8+'],['14:00','Forest snowshoes and animal tracks','Guides Office. Family outing.',P,'5+'],['15:30','Christmas log workshop','Le Ruitor cinema. Family craft session.',F],['16:30','Just for Winter: vocal duo','Snow front, La Rosière Centre.',F],['17:00','Discovery of ski touring','Snow front. Evening introduction to ski touring.',F,'',1],['17:00','Sunset snowshoes','Guides Office.',P,'7+'],['17:30','Torchlight march (Evolution 2)','Torchlit walk in the forest.',P,'6+']],
+'2026-12-23':[['07:15','Sunrise snowshoe hike (Evolution 2)','With a mountain breakfast.',P,'8+'],['09:15','Ski touring Italian day (Evolution 2)','A day of ski touring on the Italian side.',P],['09:30','Biathlon snowshoes','From the ESF. Snowshoe hike with laser shooting.',P,'7+',1],['10:30','Horse-drawn carriage ride','From the tourist office.',F],['13:30','Flèche test: giant slalom race (ESF)','Timed giant slalom. Get a ranking.',P,'',1],['13:30','Les Zittieux snowshoes','From the snow front. Panoramic views.',P,'12+'],['16:30','Children’s torchlight descent (ESF)','Children ski down by torchlight with instructors.',F,'3+'],['16:30','Descent into Paret (Evolution 2)','Ride down on a traditional wooden sled.',P,'10+',1],['17:00','Live ice sculpture','A sculptor carves ice on the spot.',F],['17:30','Sunset snowshoes apéro','From the ESF, Les Eucherts. With a tasting.',P,'6+'],['20:30','Ice hockey match','La Rosière ice rink. The White Tigers play this week’s opponents.',P,'',1]],
+'2026-12-24':[['09:15','Snowshoe hike for the day (Evolution 2)','Full-day outing.',P,'8+'],['09:30','Escape day snowshoes','Full-day outing from the snow front.',P,'7+'],['10:30','Horse-drawn carriage ride','From the tourist office.',F],['13:30','Le Chamois: special slalom race','Timed slalom race.',P,'',1],['14:00','Biathlon snowshoes','From the ESF. Snowshoe hike with laser shooting.',P,'7+'],['16:30','Santa Claus descent','Snow front, La Rosière Centre. Torchlit descent with Santa and the instructors.',F,'',1],['16:30','Descent into Paret (Evolution 2)','Ride down on a traditional wooden sled.',P,'10+',1],['17:00','Cross training (Kapra Sport)','Endurance and strength session.',P],['17:30','Torchlight march (Evolution 2)','Torchlit walk in the forest.',P,'6+'],['18:00','Active recovery and stretching (Kapra Sport)','Gentle session after skiing.',P],['18:30','Fondue by the fire, by quad (Tout Poudre)','Quad ride out to a fire for a Beaufort fondue.',P,'',1]],
+'2026-12-25':[['09:15','Ski touring day escape (Evolution 2)','Full day away from the usual routes.',P],['09:15','Further Wilder (Evolution 2)','Snowshoe hike in the mountains.',P,'8+'],['09:30','Snowshoes: history of La Rosière','From the ESF.',P,'3+'],['13:30','Flèche test: giant slalom race (ESF)','Timed giant slalom. Get a ranking.',P,'',1],['13:30','Adventure snowshoes','Guides Office. Hard outing for experienced walkers.',P],['14:00','History of the villages (Evolution 2)','Snowshoe walk through La Rosière’s villages.',P,'8+']]};
+const DAYS=Object.keys(EV);let evDay=null,evF='all';
+const evRow=(e,i)=>`<div class="ev${e[5]?' pick':''}"><div class="tm">${e[0]||'All day'}</div><div><b>${e[5]?'⭐ ':''}${esc(e[1])}</b><div class="d">${esc(e[2])}</div><span class="tag${e[3]===F?' free':''}">${e[3]}</span>${e[4]?`<span class="tag">Age ${e[4]}</span>`:''}</div></div>`;
+const evYmd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const evRender=()=>{const t=evYmd(new Date());if(!evDay)evDay=EV[t]?t:DAYS[0];
+  $('#evDays').innerHTML=DAYS.map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===evDay}">${d===t?'Today':new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'})}</button>`).join('');
+  $$('#evDays button').forEach(b=>b.onclick=()=>{evDay=b.dataset.d;evRender()});
+  $('#evTitle').textContent=new Date(evDay+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  const list=EV[evDay].filter(e=>evF==='all'||(evF==='free'?e[3]===F:e[5])).slice().sort((a,b)=>a[0].localeCompare(b[0]));
+  $('#evList').innerHTML=list.length?list.map(evRow).join(''):'<p class="mute">Nothing extra in this list today. See “Every day this week” below.</p>';
+  $('#evDaily').innerHTML=EVDAILY.map(evRow).join('')};
+$$('#evFilter button').forEach(b=>b.onclick=()=>{evF=b.dataset.f;$$('#evFilter button').forEach(x=>x.setAttribute('aria-pressed',x===b));evRender()});
+try{evRender()}catch(e){console.error(e)}}
 /* tabs */
 const show=t=>{$$('section').forEach(s=>s.hidden=s.id!==t);document.body.classList.toggle('mapmode',t==='map');if(window.heroAnim)heroAnim(t!=='map');if((t==='slopes'||t==='map')&&typeof pmResort==='function')setTimeout(pmResort,0);if(t==='map'&&typeof mapOpened==='function')setTimeout(mapOpened,50);$$('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));save('tab',t)};
 $$('nav.tabs button').forEach(b=>b.onclick=()=>{show(b.dataset.t);scrollTo(0,0)});

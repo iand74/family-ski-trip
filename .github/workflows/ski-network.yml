@@ -1,5 +1,10 @@
 name: Fetch lift and piste network
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Download the lifts and pistes again
+        default: 'no'
 permissions:
   contents: write
 jobs:
@@ -8,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download lifts and pistes for Espace San Bernardo from OpenStreetMap
+        if: ${{ inputs.refresh == 'yes' || hashFiles('data/osm-ski-raw.json') == '' }}
         run: |
           Q='[out:json][timeout:120];(way["aerialway"](45.59,6.78,45.73,6.96);way["piste:type"="downhill"](45.59,6.78,45.73,6.96);relation["piste:type"="downhill"](45.59,6.78,45.73,6.96););out geom;'
           for round in 1 2 3 4 5 6; do
@@ -20,10 +26,12 @@ jobs:
           done
           test -f raw.json
           mkdir -p data && mv raw.json data/osm-ski-raw.json
+      - name: Look up heights of lift and piste ends
+        run: python3 tools/elevations.py
       - name: Commit
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add data/osm-ski-raw.json
+          git add data/osm-ski-raw.json data/osm-ski-elev.json
           git commit -m "Lift and piste network data from OpenStreetMap" || echo "no change"
           git push

@@ -16,7 +16,7 @@ jobs:
             rm -f raw.json
           done
           test -f raw.json
-          mv raw.json data/osm-ski-raw.json
+          mkdir -p data && mv raw.json data/osm-ski-raw.json
       - name: Commit
         run: |
           git config user.name "github-actions"

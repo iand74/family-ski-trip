@@ -153,7 +153,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 73</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 74</p>
 </section>
 
 <!-- GAMES -->
@@ -432,7 +432,8 @@ ol.rules{padding-left:1.4em;margin:8px 0 0}ol.rules li{margin:6px 0}
     <p class="mute" id="foodMsg" style="margin:6px 0 0;font-size:14px">Restaurants, cafés, bars and mountain huts closest to where you are, from OpenStreetMap. Distances are as the crow flies — check the piste map for the route.</p>
     <ul class="food" id="foodList"></ul></div>
   <div class="card" id="whereCard" data-noguest><div class="row" style="justify-content:space-between"><h3>Where is everyone?</h3><button id="whereBtn">Update &amp; show</button></div>
-    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label><p id="locStat" style="font-size:15px;font-weight:600;margin:6px 0 0"></p>
+    <label class="tog" style="margin-top:10px"><input type="checkbox" id="shareLoc"> Share my location with the family</label>
+    <label class="tog" style="margin-top:6px;font-size:15px" id="askOpenRow"><input type="checkbox" id="askOnOpen"> Share as soon as the app opens <span class="mute" style="font-weight:400">(iPhone asks “Allow?” once each time the app is reopened)</span></label><p id="locStat" style="font-size:15px;font-weight:600;margin:6px 0 0"></p>
     <p class="mute" style="font-size:14px;margin:6px 0 0">Your spot updates when you open the app and every 30 minutes while it’s open — one quick check each time, so barely any battery. Phones can’t send it from a pocket.</p>
     <form id="passBox" hidden style="margin-top:12px"><label for="famPass" style="font-weight:600">Family location password</label>
       <p class="mute" style="font-size:14px;margin:4px 0 8px">Agree one word as a family and enter it on each phone (capitals and spaces don’t matter). Locations are scrambled with it before they leave the phone, so only the four of you can see them.</p>
@@ -1393,13 +1394,14 @@ $('#mapAll').onclick=async()=>{mapMode('all');if(!pm){mapStat('The map appears o
   if(!load('famPass','')){mapStat('Set the family password below to see everyone.');needPass();$('#whereCard').scrollIntoView({behavior:'smooth'});return}
   mapStat('Updating everyone…');if($('#shareLoc').checked)await sendLoc();await readLocs();fitAll();
   const n=Object.values(locs).filter(l=>l.p).length;mapStat(n?`Showing ${n} of the family. Tags show how long ago each was updated.`:'No one is sharing their location yet — tick “Share my location” below on each phone.')};
+$('#askOnOpen').checked=!!load('askOnOpen',true);$('#askOnOpen').onchange=e=>save('askOnOpen',e.target.checked);
 $('#shareLoc').onchange=e=>{save('shareLoc',e.target.checked);if(e.target.checked)sendLoc();else{locMsg('Not sharing — tick the box to share your location.',false,'off');const r=fbRef();if(r&&me!==null)r.child('challenge/loc/'+me).remove()}};
 $('#whereBtn').onclick=async()=>{if(!load('famPass','')){needPass();return}if($('#shareLoc').checked)await sendLoc();
   if(!pm){$('#famList').insertAdjacentHTML('afterbegin','<p class="mute" style="margin:0">Enter the resort on the Trip tab to see everyone on the piste map.</p>');return}
   scrollTo({top:0,behavior:'smooth'});setTimeout(fitAll,400)};
 setInterval(()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc(true);if(!document.hidden){readLocs();renderMeet()}},30*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#shareLoc').checked)sendLoc(true)});
-setTimeout(()=>{if($('#shareLoc').checked)sendLoc(true)},4000);
+setTimeout(()=>{if($('#shareLoc').checked)sendLoc(load('askOnOpen',true)?undefined:true)},3000);
 async function renderMeet(){const m=meet&&typeof meet.place==='string'&&+meet.at?meet:null;
   if(!m||Date.now()>m.at+30*60000){$('#meetBar').hidden=true;$('#meetInfo').textContent='No meet-up set.';meetPinLL=null;drawPins();return}
   const tm=new Date(m.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),mins=Math.round((m.at-Date.now())/60000);

@@ -153,7 +153,7 @@ section[hidden]{display:none}
     <div id="pack"></div>
     <div class="row" style="margin-top:12px"><input id="packAdd" placeholder="Add an item"><button id="packBtn">Add</button></div>
   </div>
-  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 72</p>
+  <p class="mute" style="font-size:13px;text-align:center;margin:20px 0 0">App version 73</p>
 </section>
 
 <!-- GAMES -->
@@ -1231,7 +1231,7 @@ function pmResort(){if(typeof wxLoad==='function')wxLoad();const name=res.value.
   geo(name).then(go).catch(e=>{$('#pmap').hidden=true;$('#pmMsg').textContent=e&&e.message==='notfound'?'Couldn’t find “'+name+'” — try adding the country, e.g. “La Rosière, France”.':'No signal — the live map needs a connection. Your saved photo below still works.'})}
 const mapMode=m=>{$('#mapAll').classList.toggle('ghost',m!=='all');$('#pmMe').classList.toggle('ghost',m!=='me')};
 const mapStat=t=>{$('#mapStat').textContent=t};
-const pos=o=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(ok,no,o)});
+const pos=o=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>{window.__geoOK=true;ok(p)},no,o)});
 const putMe=(lat,lon,acc,label)=>{const ll=[lat,lon];if(pmMeM)pmMeM.setLatLng(ll);else pmMeM=L.circleMarker(ll,{radius:10,color:'#fff',weight:3,fillColor:'#1f6fd1',fillOpacity:1}).addTo(pm);
   pmMeM.bindPopup(label);pm.setView(ll,16);pmMeM.openPopup()};
 /* route finder: quickest way over the lift and piste network (data/ski-net.json, built from OpenStreetMap by tools/build_net.py) */
@@ -1353,14 +1353,15 @@ const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array
 async function enc(o){const k=await getKey();if(!k)return null;const iv=crypto.getRandomValues(new Uint8Array(12));return{iv:b64(iv),ct:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o))))}}
 async function dec(e){const k=await getKey();if(!k||!e||!e.iv)return null;try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(e.iv)},k,unb64(e.ct))))}catch(x){return false}}
 const fbRef=()=>typeof ref!=='undefined'?ref:null;
-const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}),no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
+const here=()=>new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>{window.__geoOK=true;return ok({lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)})},no,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})});
 function needPass(){$('#passBox').hidden=false;setTimeout(()=>$('#famPass').focus(),50)}
 $('#passChange').onclick=()=>{needPass();$('#famPass').placeholder='Same word as the rest of the family'};
 $('#passBox').onsubmit=e=>{e.preventDefault();const v=$('#famPass').value.trim();if(v.length<3)return;save('famPass',v);famKey=null;$('#passBox').hidden=true;renderSecrets();$('#famPass').value='';readLocs();renderMeet();if($('#shareLoc').checked)sendLoc()};
 let locCode=null,locErr='';const pushSt=()=>{const r=fbRef();if(r&&me!==null&&locCode)r.child('challenge/locSt/'+me).set({s:locCode,t:Date.now(),v:63,e:locCode==='ok'?'':locErr}).catch(()=>{})};
 const locMsg=(t,ok,code)=>{const el=$('#locStat');if(el){el.textContent=t;el.style.color=ok?'#1a8f4a':'#c62828'}if(code){locCode=code;pushSt()}};
 setTimeout(pushSt,6000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(pushSt,3000)});
-const geoOK=async()=>{try{if(!navigator.permissions||!navigator.permissions.query)return false;const p=await navigator.permissions.query({name:'geolocation'});return p.state==='granted'}catch(e){return false}};
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const geoOK=async()=>{if(window.__geoOK)return true;if(isIOS)return false;try{if(!navigator.permissions||!navigator.permissions.query)return false;const p=await navigator.permissions.query({name:'geolocation'});return p.state==='granted'}catch(e){return false}};
 async function sendLoc(quiet){if(GUEST)return;if(quiet===true&&!(await geoOK())){if(locCode!=='ok')locMsg('📍 Tap “Update & show” on the Map tab to send your location.',true,'tap');return}
   const r=fbRef();if(!r){locMsg('❌ Not connected to the family app — check you have signal, then close and reopen the app.');return}
   if(me===null){locMsg('❌ This phone hasn’t said who it is — tap the name button at the top of the Trip tab.');return}
